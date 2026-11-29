@@ -126,7 +126,7 @@ def test_parallel_deep_research_tasks_nest_inside_one_trace(spans, monkeypatch):
     spans()  # flush
     finished = EXPORTER.get_finished_spans()
 
-    root = next(s for s in finished if s.name == "deep research")
+    root = next(s for s in finished if s.name == "deep retrieval")
     retrievals = [s for s in finished if s.name == "retrieval"]
     assert len(retrievals) == 3 and len(result.findings) == 3
     for span in retrievals:  # each sub-research is a child of the deep-research trace

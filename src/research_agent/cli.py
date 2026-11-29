@@ -9,6 +9,8 @@ Usage:
     research-agent --clear-cache         # delete cached OpenAlex responses
     research-agent --graph               # print the pipeline graph (Mermaid), exit
     research-agent --graph agent         # print the agent graph (Mermaid), exit
+    research-agent --deep "..."          # deep research: a sectioned report (1-2 min)
+    research-agent --graph deep          # print the deep-research graph (Mermaid), exit
     python -m research_agent ...         # same as research-agent
 """
 
@@ -26,6 +28,7 @@ from research_agent.agent.grounding import describe_mismatch
 from research_agent.agent.loop import agent_graph, run_tool_agent
 from research_agent.cache import ResponseCache
 from research_agent.config import Settings, get_settings
+from research_agent.deep import DeepResearchError, deep_graph, run_deep_research
 from research_agent.embeddings import EmbeddingError
 from research_agent.llm import LLMOutputError, describe_llm_limit
 from research_agent.pipeline import run_paper_search, search_graph
@@ -47,6 +50,12 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         help="use the tool-calling agent (LLM chooses tools) instead of the fixed pipeline",
     )
     parser.add_argument(
+        "--deep",
+        action="store_true",
+        help="deep research: split the question, research each part, write a sectioned "
+        "report (1-2 min, ~20-25k LLM tokens)",
+    )
+    parser.add_argument(
         "--no-cache", action="store_true", help="skip the OpenAlex + LLM caches (fresh results)"
     )
     parser.add_argument(
@@ -56,7 +65,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         "--graph",
         nargs="?",
         const="search",  # bare --graph = the pipeline, as before
-        choices=["search", "agent"],
+        choices=["search", "agent", "deep"],
         help="print the pipeline (default) or agent graph as Mermaid, exit",
     )
     return parser.parse_args(argv)
@@ -71,19 +80,28 @@ def _clear_cache(settings: Settings) -> None:
         print(f"Cleared cache: {path}")
 
 
-async def _run(question: str, *, agent: bool, settings: Settings) -> None:
+def _print_checks(sources, unverified_ids, mislabeled) -> None:
+    print(f"\n{RULE}\nSOURCES (checked against the papers that were retrieved)\n{RULE}")
+    for p in sources:
+        print(f"- {p.title} ({p.year}) · cited by {p.cited_by_count} · {p.openalex_id}")
+    if not sources:
+        print("- none: the text cites no retrieved papers (general background only)")
+    if unverified_ids:
+        print(f"! Unverified IDs (not among the papers given): {', '.join(unverified_ids)}")
+    for m in mislabeled:
+        print(f"! Check label: {m.paper_id} is {describe_mismatch(m)}")
+
+
+async def _run(question: str, *, agent: bool, deep: bool, settings: Settings) -> None:
+    if deep:
+        report = await run_deep_research(question, on_step=print, settings=settings)
+        print(f"\n{RULE}\nREPORT\n{RULE}\n{report.to_markdown()}")
+        _print_checks(report.sources, report.unverified_ids, report.mislabeled)
+        return
     if agent:
         result = await run_tool_agent(question, on_step=print, settings=settings)
         print(f"\n{RULE}\nFINAL ANSWER\n{RULE}\n{result.answer}")
-        print(f"\n{RULE}\nSOURCES (checked against tool results)\n{RULE}")
-        for p in result.sources:
-            print(f"- {p.title} ({p.year}) · cited by {p.cited_by_count} · {p.openalex_id}")
-        if not result.sources:
-            print("- none: the answer cites no papers from the tools (general background only)")
-        if result.unverified_ids:
-            print(f"! Unverified IDs (no tool returned them): {', '.join(result.unverified_ids)}")
-        for m in result.mislabeled:
-            print(f"! Check label: {m.paper_id} is {describe_mismatch(m)}")
+        _print_checks(result.sources, result.unverified_ids, result.mislabeled)
         return
 
     print()
@@ -98,7 +116,8 @@ def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
     if args.graph:
         # Paste into https://mermaid.live (or a Markdown file) to see the diagram.
-        graph = agent_graph() if args.graph == "agent" else search_graph()
+        graphs = {"search": search_graph, "agent": agent_graph, "deep": deep_graph}
+        graph = graphs[args.graph]()
         print(graph.get_graph().draw_mermaid())
         return 0
     # Windows terminals can choke on emoji / non-ASCII titles; replace instead of crashing.
@@ -114,7 +133,13 @@ def main(argv: list[str] | None = None) -> int:
             _clear_cache(settings)
             return 0
 
-        mode = "Tool-calling agent" if args.agent else "Research paper search"
+        mode = (
+            "Deep research"
+            if args.deep
+            else "Tool-calling agent"
+            if args.agent
+            else "Research paper search"
+        )
         print(f"{RULE}\n{mode}\n{RULE}")
         question = (
             " ".join(args.question).strip() or input("\nEnter your research question: ").strip()
@@ -125,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
 
         # asyncio.run: start the event loop, run our async code, close the loop.
         try:
-            asyncio.run(_run(question, agent=args.agent, settings=settings))
+            asyncio.run(_run(question, agent=args.agent, deep=args.deep, settings=settings))
         finally:
             flush_tracing()  # send buffered spans before the process exits
     except OpenAlexRateLimitError as exc:
@@ -133,6 +158,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     except LLMOutputError as exc:
         print(f"\nThe LLM returned an unexpected format. Try again.\n{exc}")
+        return 1
+    except DeepResearchError as exc:
+        print(f"\n{exc}")
         return 1
     except APIStatusError as exc:  # Groq refused the request
         if (message := describe_llm_limit(exc)) is None:

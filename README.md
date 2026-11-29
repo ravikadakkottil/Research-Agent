@@ -42,6 +42,12 @@ suite (golden dataset + LLM judge).
   unknown IDs are flagged. Citations whose title or year in the text doesn't match the
   cited paper are flagged too. Answers render as Markdown with math (KaTeX), sanitized
   before display.
+- **Deep-research mode:** for broad questions ("How has CRISPR delivery evolved, and what are
+  the open problems?"). The question is split into 2–3 sub-questions. Each is researched by
+  the full retrieval pipeline, in parallel. The result is one report: a section per
+  sub-question, each written only from that part's papers, plus an introduction, how the
+  parts connect, and open problems. Every citation is checked against the papers that
+  section was given. Takes 1–2 minutes and ~20–25k LLM tokens.
 - **Tracing (optional):** with [Langfuse](https://langfuse.com) keys set, every question
   becomes a trace: each step's inputs and outputs, LLM prompts, replies and token counts,
   embedding calls, and every OpenAlex query (with cache hits). Eval runs attach their scores
@@ -113,6 +119,20 @@ limit. Older tool results are shortened to IDs and titles. If that still isn't e
 `finish` node asks for an answer from what was found so far. `research-agent --graph
 agent` prints it.
 
+Deep research is a third graph built on the pipeline:
+
+```
+plan → research ×N (parallel) → merge → write ×N → assemble → ground
+```
+
+`plan` splits the question into sub-questions. `research` runs the retrieval pipeline once
+per sub-question; LangGraph's `Send` starts the tasks in parallel. `merge` keeps each paper
+once and remembers which sections chose it. Each `write` task sees only its own section's
+~12 papers, which keeps every request under the model's size limit. `assemble` writes the
+frame from the finished section texts. `ground` checks each section's citations against
+its own papers. If one sub-question or section fails, the rest of the report is still
+returned. `research-agent --graph deep` prints the graph.
+
 ## Quick start
 
 Requires Python 3.11+ and three free API keys:
@@ -159,8 +179,10 @@ python main.py
 |---|---|
 | `POST /api/search` | Reading list + summary (JSON) |
 | `POST /api/agent` | Tool-calling agent answer (Markdown) + verified `sources` + `unverified_ids` + `mislabeled` |
+| `POST /api/deep` | Deep research: sectioned report + verified `sources` + `unverified_ids` + `mislabeled` (1–2 min) |
 | `GET /api/search/stream?question=…` | Same as `/api/search`, streamed as SSE events (`step`, `result`, `failure`) |
 | `GET /api/agent/stream?question=…` | Agent, streamed |
+| `GET /api/deep/stream?question=…` | Deep research, streamed |
 | `GET /health` | Health check |
 
 ```bash
@@ -178,6 +200,8 @@ research-agent --no-cache "..."      # bypass caches
 research-agent --clear-cache
 research-agent --graph               # print the pipeline graph (Mermaid)
 research-agent --graph agent         # print the agent graph (Mermaid)
+research-agent --deep "how has CRISPR delivery evolved, and what are the open problems?"
+research-agent --graph deep          # print the deep-research graph (Mermaid)
 ```
 
 ## Configuration
@@ -196,6 +220,9 @@ All settings live in `src/research_agent/config.py` and can be overridden in `.e
 | `EXPANSION_MIN_SIMILARITY` | `0.68` | stricter similarity bar for papers found only through citations |
 | `MAX_AGENT_STEPS` | `8` | agent: maximum LLM turns per question |
 | `AGENT_MAX_INPUT_TOKENS` | `5000` | agent: size budget per LLM request; older tool results are shortened above it |
+| `DEEP_MAX_SUB_QUESTIONS` | `3` | deep research: maximum sub-questions (each is one pipeline run) |
+| `DEEP_PARALLEL_WRITERS` | `1` | deep research: section writers at once (raise on a paid LLM tier) |
+| `DEEP_WRITER_MAX_INPUT_TOKENS` | `5000` | deep research: size budget per section writer; abstracts are shortened to fit |
 | `EUROPEPMC_ENABLED` | `true` | Europe PMC search for biomedical questions |
 | `EUROPEPMC_TIMEOUT_SECONDS` | `20` | time limit for that step (then OpenAlex only) |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | none | Langfuse project keys; tracing is on when both are set |
@@ -209,6 +236,7 @@ All settings live in `src/research_agent/config.py` and can be overridden in `.e
 ```bash
 python evals/run_eval.py --label my-change          # 13 topics × 3 runs
 python evals/run_eval.py --topics rag,crispr --runs 1
+python evals/run_eval.py --mode deep --runs 1 --label deep   # deep-research retrieval
 python evals/compare.py evals/results/A.json evals/results/B.json
 ```
 
@@ -240,6 +268,7 @@ src/research_agent/
   retrieval/                            recent window, buckets, second source, rerank,
                                         citation expansion, selection
   pipeline.py                           orchestration (LangGraph graph: state, nodes, edges)
+  deep.py                               deep research (sub-questions, parallel research, report)
   tracing.py                            Langfuse tracing helpers (no-op without keys)
   agent/                                tool-calling agent (LangGraph loop), tools, history
                                         budget, grounding
@@ -258,7 +287,8 @@ tests/
 - [x] LangGraph agent (tool-calling loop as a graph)
 - [x] Agent history budget (keep long tool-calling runs under the model's request size limit)
 - [x] Check that the title and year next to each cited ID match that paper
-- [ ] Deep-research mode (planner + parallel sub-researchers)
+- [x] Deep-research mode (planner + parallel sub-researchers + sectioned, checked report)
+- [ ] Deep research: always research the original question as the first section
 - [ ] Full-text RAG over open-access PDFs
 
 ## Acknowledgements

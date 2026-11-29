@@ -6,12 +6,23 @@ own job (fan-out, parallelism, merging, failures), not the pipeline (test_pipeli
 """
 
 import asyncio
+import json
 
 import pytest
 
 from research_agent import deep
 from research_agent.config import Settings
-from research_agent.models import DeepPlan, Paper, QueryPlan, ReadingList, RecentWindow
+from research_agent.models import (
+    DeepPlan,
+    Paper,
+    QueryPlan,
+    ReadingList,
+    RecentWindow,
+    ReportFrame,
+    SectionDraft,
+    SubFinding,
+    SubQuestion,
+)
 from research_agent.retrieval.selection import paper_identity
 
 
@@ -40,23 +51,65 @@ def reading(papers: list[Paper], shortlist: bool = True) -> ReadingList:
 
 
 class Fakes:
-    """Fake planner + fake retrieval; records what the graph asked for."""
+    """Fake planner, retrieval, section writers and assembler; records what was asked."""
 
-    def __init__(self, monkeypatch, subs=None, delays=None, fail=()):
+    def __init__(
+        self,
+        monkeypatch,
+        subs=None,
+        delays=None,
+        fail=(),
+        write_fail=(),
+        assemble_fail=False,
+        extra_cite=None,
+    ):
         self.subs = subs or list(PAPERS)
         self.delays = delays or {}
         self.fail = set(fail)
+        self.write_fail = set(write_fail)
+        self.assemble_fail = assemble_fail
+        self.extra_cite = extra_cite or {}  # sub-question -> an ID its writer adds
         self.prompts: list[str] = []
         self.calls: list[tuple[str, object]] = []
-        self.active = 0
-        self.max_active = 0
+        self.writer_inputs: dict[str, dict] = {}
+        self.assemble_input: dict | None = None
+        self.active = self.max_active = 0
+        self.writing = self.max_writing = 0
         monkeypatch.setattr(deep, "ask_json", self.ask_json)
         monkeypatch.setattr(deep, "retrieve_reading_list", self.retrieve)
 
     async def ask_json(self, system, user, schema, *, cache=None, model=None):
+        if schema is SectionDraft:
+            return await self.write(json.loads(user))
+        if schema is ReportFrame:
+            self.assemble_input = json.loads(user)
+            if self.assemble_fail:
+                raise ValueError("assemble broke")
+            return ReportFrame(
+                title="A review",
+                introduction="Intro.",
+                connections="Both build on [W1000003].",
+                open_problems=["Open 1"],
+            )
         self.prompts.append(system)
         subs = [{"aspect": s.title(), "question": s, "purpose": "p"} for s in self.subs]
         return schema.model_validate({"sub_questions": subs, "reason": "covers it"})
+
+    async def write(self, payload: dict) -> SectionDraft:
+        sub = payload["section_sub_question"]
+        self.writer_inputs[sub] = payload
+        self.writing += 1
+        self.max_writing = max(self.max_writing, self.writing)
+        try:
+            await asyncio.sleep(0.01)
+            if sub in self.write_fail:
+                raise ValueError("writer broke")
+            ids = [p["openalex_id"] for p in payload["papers"][:2]]
+            ids += [self.extra_cite[sub]] if sub in self.extra_cite else []
+            text = " ".join(f"Finding [{i}]." for i in ids)
+            return SectionDraft(text=text, key_points=[f"point about {sub}"])
+        finally:
+            self.writing -= 1
 
     async def retrieve(self, question, *, on_step, settings, client):
         self.calls.append((question, client))
@@ -155,12 +208,129 @@ def test_plan_validation_needs_at_least_one_sub_question():
         DeepPlan.model_validate({"sub_questions": []})
 
 
-def test_graph_shape():
-    graph = deep.deep_graph().get_graph()
-    edges = {(e.source, e.target) for e in graph.edges}
-    assert edges == {
-        ("__start__", "plan"),
-        ("plan", "research"),
-        ("research", "merge"),
-        ("merge", "__end__"),
+# --- step 2: the report ---------------------------------------------------------------
+
+
+def report(**settings_overrides):
+    steps: list[str] = []
+    settings = Settings(**{"deep_max_sub_questions": 3, **settings_overrides})
+    result = asyncio.run(
+        deep.run_deep_research("q", on_step=steps.append, settings=settings, client=CLIENT)
+    )
+    return result, steps
+
+
+def _ids(papers) -> list[str]:
+    return [p.openalex_id.rsplit("/", 1)[1] for p in papers]
+
+
+def test_each_writer_sees_only_its_own_papers_and_the_report_is_grounded(monkeypatch):
+    fakes = Fakes(monkeypatch)
+    rep, steps = report()
+
+    for sub, papers in PAPERS.items():  # writer input = that section's papers, nothing else
+        sent = [p["openalex_id"] for p in fakes.writer_inputs[sub]["papers"]]
+        assert sent == _ids(papers)
+        assert fakes.writer_inputs[sub]["overall_question"] == "q"
+
+    assert [s.question for s in rep.sections] == list(PAPERS)  # plan order
+    assert rep.sections[0].text == "Finding [W1000001]. Finding [W1000002]."
+    assert rep.sections[0].key_points == ["point about core topic"]
+    assert all(s.unverified_ids == [] and s.error is None for s in rep.sections)
+
+    # assemble got the section TEXTS, not the papers' abstracts
+    sent = fakes.assemble_input["sections"]
+    assert [s["text"] for s in sent] == [s.text for s in rep.sections]
+    assert "papers" not in json.dumps(fakes.assemble_input)
+    assert (rep.title, rep.introduction, rep.open_problems) == ("A review", "Intro.", ["Open 1"])
+
+    # grounding over everything: sections + frame ("Both build on [W1000003]")
+    # (each fake writer cites its first two papers: limitations cites W1000003, W3000001)
+    assert _ids(rep.sources) == ["W1000001", "W1000002", "W2000001", "W1000003", "W3000001"]
+    assert rep.unverified_ids == [] and rep.mislabeled == []
+    assert rep.paper_count == 5 and rep.reading is not None
+    assert "Assembling: title, introduction, connections, open problems" in steps
+    assert "[2/3] Writing: Applications (1 papers)" in steps
+    assert steps[-1] == "Grounding check: 5 cited paper(s) verified, 0 unverified"
+
+    md = rep.to_markdown()
+    assert md.startswith("# A review\n\nIntro.\n\n## 1. Core Topic")
+    assert "## How the parts connect" in md and "- Open 1" in md
+    assert "reading" not in rep.model_dump()  # ~100 candidates stay out of API responses
+
+
+def test_a_section_citing_another_sections_paper_is_flagged(monkeypatch):
+    # The applications writer never saw W1000001 (a core-topic paper): from memory.
+    Fakes(monkeypatch, extra_cite={"applications": "W1000001"})
+    rep, _ = report()
+    assert rep.sections[1].unverified_ids == ["W1000001"]
+    assert rep.unverified_ids == ["W1000001"]
+    assert rep.sections[0].unverified_ids == []  # the core section cites it legitimately
+
+
+def test_failed_writer_and_failed_research_become_error_sections(monkeypatch):
+    fakes = Fakes(monkeypatch, fail={"limitations"}, write_fail={"applications"})
+    rep, steps = report()
+
+    core, apps, limits = rep.sections
+    assert core.text and core.error is None
+    assert apps.text == "" and apps.error == "ValueError: writer broke"
+    assert apps.papers  # its papers are still shown
+    assert limits.error == "ValueError: boom" and limits.papers == []
+    assert "limitations" not in fakes.writer_inputs  # no writer for failed research
+    assert [s["sub_question"] for s in fakes.assemble_input["sections"]] == ["core topic"]
+    assert "[2/3] FAILED to write: ValueError: writer broke" in steps
+    assert "couldn't be written: ValueError: writer broke" in rep.to_markdown()
+
+
+def test_failed_assemble_keeps_the_sections(monkeypatch):
+    Fakes(monkeypatch, assemble_fail=True)
+    rep, steps = report()
+    assert rep.title == "q"  # plain frame
+    assert rep.introduction.startswith("This report covers: Core Topic; Applications")
+    assert all(s.text for s in rep.sections)
+    assert any(s.startswith("Assemble FAILED (ValueError: assemble broke)") for s in steps)
+
+
+@pytest.mark.parametrize(("parallel", "expected"), [(1, 1), (3, 3)])
+def test_writers_run_one_at_a_time_on_the_free_tier(monkeypatch, parallel, expected):
+    fakes = Fakes(monkeypatch)
+    report(deep_parallel_writers=parallel)
+    assert fakes.max_writing == expected
+
+
+def test_writer_request_is_shrunk_to_fit_the_size_budget():
+    papers = [
+        Paper(openalex_id=f"https://openalex.org/W5{i:06d}", title=f"T{i}", abstract="x" * 800)
+        for i in range(12)
+    ]
+    finding = SubFinding(index=0, sub=SubQuestion(question="sub q"), reading=reading(papers))
+    task = deep.WriteTask(question="q", total=1, finding=finding)
+
+    roomy = json.loads(deep._fitted_writer_prompt(task, papers, Settings()))
+    assert {len(p["abstract"]) for p in roomy["papers"]} == {800}  # 12 x 800 fits 5000
+
+    tight = Settings(deep_writer_max_input_tokens=2500)
+    fitted = json.loads(deep._fitted_writer_prompt(task, papers, tight))
+    shortened = {len(p["abstract"]) for p in fitted["papers"]}
+    assert max(shortened) < 800 and min(shortened) >= deep.MIN_ABSTRACT_CHARS
+    assert [p["openalex_id"] for p in fitted["papers"]] == _ids(papers)  # every paper kept
+
+
+def _edges(graph) -> set[tuple[str, str]]:
+    return {(e.source, e.target) for e in graph.get_graph().edges}
+
+
+RETRIEVAL_EDGES = {("__start__", "plan"), ("plan", "research"), ("research", "merge")}
+
+
+def test_graph_shapes():
+    # retrieval only (what the eval runs): no writing tokens
+    assert _edges(deep.deep_graph(report=False)) == RETRIEVAL_EDGES | {("merge", "__end__")}
+    # the full report
+    assert _edges(deep.deep_graph()) == RETRIEVAL_EDGES | {
+        ("merge", "write"),
+        ("write", "assemble"),
+        ("assemble", "ground"),
+        ("ground", "__end__"),
     }

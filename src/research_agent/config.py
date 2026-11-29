@@ -169,6 +169,13 @@ class Settings(BaseSettings):
     # The question is split into this many sub-questions (at most), each researched by
     # the retrieval pipeline in parallel. Each costs ~1 planning call (~1.7k tokens).
     deep_max_sub_questions: int = 3
+    # Section writers: one LLM call per section, ~4-5k tokens each. Groq's free tier
+    # allows 8000 tokens PER MINUTE, so more than one writer at a time just waits on
+    # rate-limit retries; raise this on a paid tier.
+    deep_parallel_writers: int = 1
+    # Size budget for one section writer's request (estimated tokens); abstracts are
+    # shortened until the request fits. One request may not exceed 8000 (HTTP 413).
+    deep_writer_max_input_tokens: int = 5000
 
 
 @lru_cache

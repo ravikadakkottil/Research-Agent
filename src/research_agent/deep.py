@@ -1,15 +1,24 @@
 """
-Deep research, step 1: split a broad question, research the parts in parallel, merge.
+Deep research: split a broad question, research the parts in parallel, write a report.
 
-    START -> plan --Send x N--> research --> merge -> END
-                    (one research task per sub-question, all in parallel)
+    START -> plan --Send x N--> research --> merge --Send x N--> write --> assemble -> ground -> END
+             |______________ retrieval (step 1) _____|   |__________ report (step 2) __________|
 
     plan      LLM: the question -> up to DEEP_MAX_SUB_QUESTIONS self-contained
               sub-questions (the first one covers the core topic / landmarks)
     research  the existing retrieval pipeline (pipeline.retrieve_reading_list: its own
               LangGraph graph, run inside this node) on ONE sub-question
     merge     every sub-question's papers, each paper once, remembering which
-              sub-questions chose it (the report sections, step 2)
+              sub-questions chose it
+    write     LLM, one per section: the section text from ONLY that section's ~12 papers
+              (all ~26 with abstracts would exceed the 8k-token request limit)
+    assemble  LLM: title, introduction, how the sections connect, open problems, from
+              the section TEXTS (no abstracts: a small request)
+    ground    no LLM: every [W...] must be one of the papers that part was given, and
+              its label (year/title) must fit; see agent/grounding.py
+
+Two compiled graphs from one builder: `deep_graph(report=False)` ends after merge (the
+eval: retrieval only, no writing tokens); `deep_graph(report=True)` writes the report.
 
 New LangGraph ideas here:
   - Send: a router returns [Send("research", task), ...]; LangGraph runs one
@@ -23,18 +32,22 @@ New LangGraph ideas here:
   - `merge` runs once, after ALL research tasks: they run in the same step, and the
     research -> merge edge fires when that step is done.
 
-Fail-soft: one sub-question failing (rate limit, bad LLM output) is recorded as an error
-and the others still count. Only if ALL fail does the run fail.
+Fail-soft, at every stage: a sub-question whose research fails, or a section whose
+writer fails, is recorded as an error and the rest still count; if `assemble` fails, the
+sections come back with a plain frame. Only if ALL research fails does the run fail.
 
-Writing the report from these papers is step 2; this module is retrieval only.
+Writers are fanned out with Send, but a semaphore lets only DEEP_PARALLEL_WRITERS (1)
+run at once: on Groq's free tier the per-minute token limit fits one writer at a time.
 """
 
 from __future__ import annotations
 
+import asyncio
+import json
 import operator
 from collections.abc import Callable
 from contextlib import AsyncExitStack
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Annotated, TypedDict
 
@@ -43,15 +56,29 @@ from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
 from langgraph.types import Send
 
+from research_agent.agent.grounding import check_citations, check_labels
+from research_agent.agent.history import estimate_tokens
 from research_agent.cache import ResponseCache
 from research_agent.config import Settings, get_settings
 from research_agent.llm import ask_json, create_llm_cache, describe_llm_limit
-from research_agent.models import DeepPlan, DeepReadingList, Paper, SubFinding, SubQuestion
+from research_agent.models import (
+    DeepPlan,
+    DeepReadingList,
+    DeepReport,
+    Paper,
+    ReportFrame,
+    ReportSection,
+    SectionDraft,
+    SubFinding,
+    SubQuestion,
+)
 from research_agent.pipeline import retrieve_reading_list
-from research_agent.prompts import DEEP_PLAN_PROMPT
+from research_agent.prompts import DEEP_ASSEMBLE_PROMPT, DEEP_PLAN_PROMPT, DEEP_SECTION_PROMPT
 from research_agent.retrieval.selection import paper_identity
-from research_agent.sources.openalex import OpenAlexClient, create_openalex_client
-from research_agent.tracing import observe, papers_brief, trace
+from research_agent.sources.openalex import OpenAlexClient, create_openalex_client, short_id
+from research_agent.tracing import current_trace_url, observe, papers_brief, score_trace, trace
+
+MIN_ABSTRACT_CHARS = 150  # the size guard never shortens abstracts below this
 
 StepCallback = Callable[[str], None]
 
@@ -70,9 +97,12 @@ def _noop(_: str) -> None:
 class DeepState(TypedDict, total=False):
     question: str
     plan: DeepPlan
-    # Reducer: every parallel research task appends its finding.
+    # Reducers: every parallel task appends its own result.
     findings: Annotated[list[SubFinding], operator.add]
     result: DeepReadingList
+    sections: Annotated[list[ReportSection], operator.add]
+    frame: ReportFrame
+    report: DeepReport
 
 
 class ResearchTask(TypedDict):
@@ -83,12 +113,22 @@ class ResearchTask(TypedDict):
     sub: SubQuestion
 
 
+class WriteTask(TypedDict):
+    """The input of ONE section writer: its sub-question and ONLY its own papers."""
+
+    question: str  # the overall question, for context
+    total: int
+    finding: SubFinding
+
+
 @dataclass
 class DeepContext:
     settings: Settings
     client: OpenAlexClient  # shared by all sub-researches: one pool, cache, limit
     llm_cache: ResponseCache | None
     on_step: StepCallback
+    # Created per run (it belongs to the running event loop): limits parallel writers.
+    writers: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(1))
 
 
 Ctx = Runtime[DeepContext]
@@ -204,11 +244,210 @@ async def _node_merge(state: DeepState, runtime: Ctx) -> dict:
     return {"result": result}
 
 
+# --- report: write (one per section) --------------------------------------------------
+
+
+def _fan_out_writers(state: DeepState) -> list[Send]:
+    """One `write` task per section (failed research too: it becomes an error section)."""
+    findings = state["result"].findings
+    return [
+        Send("write", WriteTask(question=state["question"], total=len(findings), finding=f))
+        for f in findings
+    ]
+
+
+def _citable(papers: list[Paper]) -> list[Paper]:
+    """Only papers with an OpenAlex ID can be cited as [W...] (and checked)."""
+    return [p for p in papers if p.openalex_id]
+
+
+def _writer_prompt(task: WriteTask, papers: list[Paper], abstract_chars: int) -> str:
+    sub = task["finding"].sub
+    listing = [
+        {
+            "openalex_id": short_id(p.openalex_id),  # the exact form to cite: W123
+            "title": p.title,
+            "year": p.year,
+            "authors": p.authors[:3],
+            "cited_by_count": p.cited_by_count,
+            "abstract": p.abstract[:abstract_chars],
+        }
+        for p in papers
+    ]
+    return json.dumps(
+        {
+            "overall_question": task["question"],
+            "section_sub_question": sub.question,
+            "section_purpose": sub.purpose,
+            "papers": listing,
+        },
+        ensure_ascii=False,
+    )
+
+
+def _fitted_writer_prompt(task: WriteTask, papers: list[Paper], settings: Settings) -> str:
+    """The writer's request, with abstracts shortened until it fits the size budget."""
+    chars = settings.abstract_chars_for_llm
+    while True:
+        prompt = _writer_prompt(task, papers, chars)
+        size = estimate_tokens(
+            [
+                {"role": "system", "content": DEEP_SECTION_PROMPT},
+                {"role": "user", "content": prompt},
+            ]
+        )
+        if size <= settings.deep_writer_max_input_tokens or chars <= MIN_ABSTRACT_CHARS:
+            return prompt
+        chars = max(MIN_ABSTRACT_CHARS, int(chars * 0.7))
+
+
+async def _node_write(task: WriteTask, runtime: Ctx) -> dict:
+    ctx = runtime.context
+    finding = task["finding"]
+    i, sub = finding.index, finding.sub
+    prefix = f"[{i + 1}/{task['total']}] "
+    section = ReportSection(index=i, aspect=sub.aspect, question=sub.question)
+    if finding.reading is None:  # its research failed: nothing to write from
+        return {"sections": [section.model_copy(update={"error": finding.error})]}
+
+    papers = _citable(finding.reading.papers)
+    section.papers = papers
+    async with ctx.writers:  # free tier: one writer at a time (DEEP_PARALLEL_WRITERS)
+        ctx.on_step(f"{prefix}Writing: {sub.aspect or sub.question} ({len(papers)} papers)")
+        try:
+            with observe(f"write: {sub.aspect or i + 1}", input={"papers": len(papers)}) as obs:
+                prompt = _fitted_writer_prompt(task, papers, ctx.settings)
+                draft = await ask_json(
+                    DEEP_SECTION_PROMPT, prompt, SectionDraft, cache=ctx.llm_cache
+                )
+                obs.update(output={"words": len(draft.text.split())})
+        except Exception as exc:  # noqa: BLE001 - one failed section must not sink the report
+            error = describe_llm_limit(exc) or f"{type(exc).__name__}: {exc}"
+            ctx.on_step(f"{prefix}FAILED to write: {error}")
+            return {"sections": [section.model_copy(update={"error": error})]}
+    ctx.on_step(f"{prefix}Written: {len(draft.text.split())} words")
+    return {
+        "sections": [
+            section.model_copy(update={"text": draft.text, "key_points": draft.key_points})
+        ]
+    }
+
+
+# --- report: assemble + ground ----------------------------------------------------------
+
+
+def _fallback_frame(question: str, sections: list[ReportSection]) -> ReportFrame:
+    covered = "; ".join(s.aspect or s.question for s in sections)
+    return ReportFrame(title=question, introduction=f"This report covers: {covered}.")
+
+
+async def _node_assemble(state: DeepState, runtime: Ctx) -> dict:
+    ctx = runtime.context
+    sections = sorted(state.get("sections", []), key=lambda s: s.index)
+    written = [s for s in sections if s.text]
+    if not written:
+        ctx.on_step("Assemble skipped: no section could be written")
+        return {"frame": _fallback_frame(state["question"], sections)}
+
+    ctx.on_step("Assembling: title, introduction, connections, open problems")
+    prompt = json.dumps(
+        {
+            "overall_question": state["question"],
+            "sections": [
+                {
+                    "aspect": s.aspect,
+                    "sub_question": s.question,
+                    "text": s.text,
+                    "key_points": s.key_points,
+                }
+                for s in written
+            ],
+        },
+        ensure_ascii=False,
+    )
+    try:
+        with observe("assemble", input={"sections": len(written)}):
+            frame = await ask_json(DEEP_ASSEMBLE_PROMPT, prompt, ReportFrame, cache=ctx.llm_cache)
+    except Exception as exc:  # noqa: BLE001 - keep the written sections
+        error = describe_llm_limit(exc) or f"{type(exc).__name__}: {exc}"
+        ctx.on_step(f"Assemble FAILED ({error}): the sections are kept with a plain frame")
+        frame = _fallback_frame(state["question"], sections)
+    return {"frame": frame}
+
+
+def _seen(papers: list[Paper]) -> dict[str, Paper]:
+    return {short_id(p.openalex_id): p for p in papers if p.openalex_id}
+
+
+def _ground_report(
+    sections: list[ReportSection], frame: ReportFrame, all_papers: list[Paper]
+) -> tuple[list[ReportSection], list[Paper], list[str], list]:
+    """
+    Each section may cite only the papers ITS writer was given: an ID from another
+    section was never shown to that writer, so it came from memory. The frame (written
+    from the section texts) may cite any retrieved paper.
+    """
+    sources: dict[str, Paper] = {}
+    unverified: list[str] = []
+    mislabeled: list = []
+    checked = []
+    parts = [(s, s.text, _seen(s.papers)) for s in sections]
+    frame_text = "\n\n".join([frame.introduction, frame.connections, *frame.open_problems])
+    parts.append((None, frame_text, _seen(all_papers)))
+    for section, text, seen in parts:
+        found, missing = check_citations(text, seen)
+        for p in found:
+            sources.setdefault(paper_identity(p), p)
+        unverified += [m for m in missing if m not in unverified]
+        known = {m.paper_id for m in mislabeled}
+        mislabeled += [m for m in check_labels(text, seen) if m.paper_id not in known]
+        if section is not None:
+            checked.append(section.model_copy(update={"unverified_ids": missing}))
+    return checked, list(sources.values()), unverified, mislabeled
+
+
+async def _node_ground(state: DeepState, runtime: Ctx) -> dict:
+    ctx = runtime.context
+    reading = state["result"]
+    frame = state["frame"]
+    sections = sorted(state.get("sections", []), key=lambda s: s.index)
+    with observe("grounding check", input={"papers": len(reading.papers)}) as obs:
+        sections, sources, unverified, mislabeled = _ground_report(sections, frame, reading.papers)
+        obs.update(
+            output={
+                "verified": len(sources),
+                "unverified": unverified,
+                "mislabeled": [m.model_dump() for m in mislabeled],
+            },
+            level="WARNING" if unverified or mislabeled else "DEFAULT",
+        )
+    ctx.on_step(
+        f"Grounding check: {len(sources)} cited paper(s) verified, "
+        f"{len(unverified)} unverified{' ' + ', '.join(unverified) if unverified else ''}"
+        + (f", {len(mislabeled)} mislabeled" if mislabeled else "")
+    )
+    report = DeepReport(
+        question=state["question"],
+        title=frame.title,
+        introduction=frame.introduction,
+        sections=sections,
+        connections=frame.connections,
+        open_problems=frame.open_problems,
+        sources=sources,
+        unverified_ids=unverified,
+        mislabeled=mislabeled,
+        paper_count=len(reading.papers),
+        reading=reading,
+    )
+    return {"report": report}
+
+
 # --- graph ------------------------------------------------------------------------------
 
 
 @lru_cache
-def deep_graph() -> CompiledStateGraph:
+def deep_graph(report: bool = True) -> CompiledStateGraph:
+    """report=False: retrieval only (plan, research, merge), what the eval scores."""
     g = StateGraph(DeepState, context_schema=DeepContext)
     g.add_node("plan", _node_plan)
     g.add_node("research", _node_research)
@@ -218,11 +457,45 @@ def deep_graph() -> CompiledStateGraph:
     # The router returns Send objects: the list of targets is still needed for drawing.
     g.add_conditional_edges("plan", _fan_out, ["research"])
     g.add_edge("research", "merge")
-    g.add_edge("merge", END)
+    if not report:
+        g.add_edge("merge", END)
+        return g.compile(name="deep retrieval")
+
+    g.add_node("write", _node_write)
+    g.add_node("assemble", _node_assemble)
+    g.add_node("ground", _node_ground)
+    g.add_conditional_edges("merge", _fan_out_writers, ["write"])
+    g.add_edge("write", "assemble")  # runs once, after ALL writers
+    g.add_edge("assemble", "ground")
+    g.add_edge("ground", END)
     return g.compile(name="deep research")
 
 
 # --- public entry point ---------------------------------------------------------------
+
+
+async def _invoke(
+    question: str,
+    *,
+    report: bool,
+    on_step: StepCallback,
+    settings: Settings,
+    client: OpenAlexClient | None,
+) -> DeepState:
+    async with AsyncExitStack() as stack:
+        if client is None:
+            client = await stack.enter_async_context(create_openalex_client(settings))
+        llm_cache = create_llm_cache(settings)
+        if llm_cache:
+            stack.callback(llm_cache.close)
+        context = DeepContext(
+            settings=settings,
+            client=client,
+            llm_cache=llm_cache,
+            on_step=on_step,
+            writers=asyncio.Semaphore(max(1, settings.deep_parallel_writers)),
+        )
+        return await deep_graph(report).ainvoke({"question": question}, context=context)
 
 
 async def run_deep_retrieval(
@@ -234,17 +507,10 @@ async def run_deep_retrieval(
 ) -> DeepReadingList:
     """Plan sub-questions, retrieve a reading list for each in parallel, merge them."""
     settings = settings or get_settings()
-    with trace("deep research", input={"question": question}) as root:
-        async with AsyncExitStack() as stack:
-            if client is None:
-                client = await stack.enter_async_context(create_openalex_client(settings))
-            llm_cache = create_llm_cache(settings)
-            if llm_cache:
-                stack.callback(llm_cache.close)
-            context = DeepContext(
-                settings=settings, client=client, llm_cache=llm_cache, on_step=on_step
-            )
-            state = await deep_graph().ainvoke({"question": question}, context=context)
+    with trace("deep retrieval", input={"question": question}) as root:
+        state = await _invoke(
+            question, report=False, on_step=on_step, settings=settings, client=client
+        )
         result: DeepReadingList = state["result"]
         root.update(
             output={
@@ -254,3 +520,35 @@ async def run_deep_retrieval(
             }
         )
         return result
+
+
+async def run_deep_research(
+    question: str,
+    *,
+    on_step: StepCallback = _noop,
+    settings: Settings | None = None,
+    client: OpenAlexClient | None = None,
+) -> DeepReport:
+    """The whole deep-research run: sub-questions, parallel retrieval, a checked report."""
+    settings = settings or get_settings()
+    with trace("deep research", as_type="chain", input={"question": question}) as root:
+        state = await _invoke(
+            question, report=True, on_step=on_step, settings=settings, client=client
+        )
+        report: DeepReport = state["report"]
+        root.update(
+            output={
+                "title": report.title,
+                "sections": [s.aspect for s in report.sections],
+                "failed_sections": [s.index for s in report.sections if s.error],
+                "sources": len(report.sources),
+                "unverified_ids": report.unverified_ids,
+            }
+        )
+        # Same scores as the agent: filter bad runs in Langfuse.
+        score_trace("verified_citations", len(report.sources))
+        score_trace("unverified_citations", len(report.unverified_ids))
+        score_trace("mislabeled_citations", len(report.mislabeled))
+        if url := await current_trace_url():
+            on_step(f"Trace: {url}")
+        return report

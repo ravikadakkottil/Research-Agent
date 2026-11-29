@@ -167,6 +167,57 @@ Rules:
 """.strip()
 
 
+# One call per report section, with ONLY that section's papers (deep.py: write).
+DEEP_SECTION_PROMPT = """
+You write ONE section of a literature review, from the papers given and nothing else.
+
+You receive: the review's overall question, this section's sub-question and purpose,
+and the papers found for it (openalex_id, title, year, authors, citations, abstract).
+
+Return ONLY JSON with this exact shape:
+{
+  "text": string,         // the section in Markdown: 150 to 300 words, 1 to 3 paragraphs
+  "key_points": [string]  // 2 to 4 short takeaways, one sentence each
+}
+
+Writing:
+- Answer the sub-question: what is known, how the work developed (older landmark work
+  first, then recent advances), and where the papers agree or differ.
+- Synthesise across papers; don't summarise them one by one.
+- No section heading (it is added for you). No list of references.
+
+Citing (checked automatically afterwards):
+- Mention ONLY papers from the list. Never add papers from memory, even famous ones.
+- Every time you mention a paper, put its openalex_id in square brackets right after it,
+  copied exactly: "Graph Attention Networks (2017) [W2766453196]".
+- Use the title and year from the SAME paper as that ID.
+- Not every paper needs to be cited; cite the ones that support what you write.
+""".strip()
+
+# The frame around the sections: sees the section TEXTS, not the papers (deep.py: assemble).
+DEEP_ASSEMBLE_PROMPT = """
+You finish a literature review whose sections are already written.
+
+You receive the overall question and each section (aspect, sub-question, text, key points).
+The sections cite papers as [W123]; you may cite those same IDs, and no others.
+
+Return ONLY JSON with this exact shape:
+{
+  "title": string,          // a specific title for the review, max 12 words
+  "introduction": string,   // Markdown, 60 to 120 words: the question, why it matters,
+                            // and what the sections cover
+  "connections": string,    // Markdown, 100 to 200 words: how the sections relate:
+                            // shared methods, tensions, what one part explains about another.
+                            // Don't repeat the sections; connect them.
+  "open_problems": [string] // 3 to 5 open problems or gaps the sections point to
+}
+
+Rules:
+- Base everything on the sections. No new facts, no new papers.
+- Copy any [W...] ID exactly as it appears in a section, next to the same paper.
+""".strip()
+
+
 # Sent as the last message when the history is too long for more tool calls.
 AGENT_FINISH_PROMPT = """
 The conversation has reached its size limit, so no more tool calls are possible.

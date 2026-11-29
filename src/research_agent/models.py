@@ -250,6 +250,63 @@ class DeepReadingList(BaseModel):
         )
 
 
+class SectionDraft(BaseModel):
+    """What a section writer LLM returns."""
+
+    text: str = Field(min_length=1)  # Markdown; papers cited as [W123]
+    key_points: list[str] = Field(default_factory=list)
+
+
+class ReportFrame(BaseModel):
+    """What the assemble LLM returns: everything around the sections."""
+
+    title: str = Field(min_length=1)
+    introduction: str = ""
+    connections: str = ""  # how the sections relate (the cross-section synthesis)
+    open_problems: list[str] = Field(default_factory=list)
+
+
+class ReportSection(BaseModel):
+    index: int
+    aspect: str
+    question: str
+    text: str = ""  # Markdown with [W123] citations; empty if it couldn't be written
+    key_points: list[str] = Field(default_factory=list)
+    papers: list[Paper] = Field(default_factory=list)  # what the writer was given
+    error: str | None = None  # research or writing failed
+    unverified_ids: list[str] = Field(default_factory=list)  # cited, but not in `papers`
+
+
+class DeepReport(BaseModel):
+    """The deep-research result: a sectioned report with checked citations."""
+
+    question: str
+    title: str
+    introduction: str = ""
+    sections: list[ReportSection]
+    connections: str = ""
+    open_problems: list[str] = Field(default_factory=list)
+    sources: list[Paper] = Field(default_factory=list)  # cited papers that were retrieved
+    unverified_ids: list[str] = Field(default_factory=list)
+    mislabeled: list[CitationMismatch] = Field(default_factory=list)
+    paper_count: int = 0  # unique papers across all sections
+    # The step-1 retrieval behind the report (~100 candidates with abstracts): kept for
+    # Python callers and tests, left out of API responses.
+    reading: DeepReadingList | None = Field(default=None, exclude=True)
+
+    def to_markdown(self) -> str:
+        """The whole report as one Markdown document (CLI, copy-paste)."""
+        parts = [f"# {self.title}", self.introduction]
+        for s in self.sections:
+            parts.append(f"## {s.index + 1}. {s.aspect or s.question}")
+            parts.append(s.text or f"*This section couldn't be written: {s.error}*")
+        if self.connections:
+            parts += ["## How the parts connect", self.connections]
+        if self.open_problems:
+            parts += ["## Open problems", "\n".join(f"- {p}" for p in self.open_problems)]
+        return "\n\n".join(p for p in parts if p)
+
+
 def _unique(papers: list[Paper]) -> list[Paper]:
     from research_agent.retrieval.selection import paper_identity  # no import cycle
 

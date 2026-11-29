@@ -39,8 +39,9 @@ from research_agent import __version__
 from research_agent.agent.loop import run_tool_agent
 from research_agent.api.schemas import AgentAnswer, ErrorBody, QuestionRequest
 from research_agent.config import Settings, get_settings
+from research_agent.deep import DeepResearchError, run_deep_research
 from research_agent.llm import LLMOutputError, describe_llm_limit
-from research_agent.models import SearchResult
+from research_agent.models import DeepReport, SearchResult
 from research_agent.pipeline import StepCallback, run_paper_search
 from research_agent.sources.openalex import (
     OpenAlexClient,
@@ -104,6 +105,8 @@ def _to_http_error(exc: Exception) -> HTTPException:
         # 429 = try again later; 413 = this question needs too much, narrow it down
         status = 429 if getattr(exc, "status_code", None) == 429 else 413
         return HTTPException(status_code=status, detail=message)
+    if isinstance(exc, DeepResearchError):  # every sub-question failed (detail says why)
+        return HTTPException(status_code=502, detail=str(exc))
     logger.exception("Unhandled error", exc_info=exc)
     return HTTPException(status_code=500, detail=f"{type(exc).__name__}: {exc}")
 
@@ -197,6 +200,19 @@ async def agent(body: QuestionRequest, request: Request) -> AgentAnswer:
     return AgentAnswer(question=body.question, **result.model_dump())
 
 
+@app.post("/api/deep", response_model=DeepReport, responses=_ERRORS, tags=["research"])
+async def deep_research(body: QuestionRequest, request: Request) -> DeepReport:
+    """Deep research: sub-questions researched in parallel, one sectioned, checked report.
+
+    Slow (1-2 minutes) and token-heavy (~20-25k LLM tokens): use the stream endpoint
+    for progress."""
+    settings, client = _request_settings(request, body.use_cache)
+    try:
+        return await run_deep_research(body.question, settings=settings, client=client)
+    except Exception as exc:
+        raise _to_http_error(exc) from exc
+
+
 @app.get("/api/search/stream", tags=["streaming"])
 async def search_stream(
     request: Request,
@@ -225,5 +241,23 @@ async def agent_stream(
     async def run(on_step: StepCallback) -> dict[str, Any]:
         result = await run_tool_agent(question, on_step=on_step, settings=settings)
         return AgentAnswer(question=question, **result.model_dump()).model_dump(mode="json")
+
+    return _sse_response(_stream_run(run))
+
+
+@app.get("/api/deep/stream", tags=["streaming"])
+async def deep_stream(
+    request: Request,
+    question: str = Query(min_length=3, max_length=500),
+    use_cache: bool = True,
+) -> StreamingResponse:
+    """Deep research with live progress. Events: `step` (text), `result` (JSON), `failure`."""
+    settings, client = _request_settings(request, use_cache)
+
+    async def run(on_step: StepCallback) -> dict[str, Any]:
+        report = await run_deep_research(
+            question, on_step=on_step, settings=settings, client=client
+        )
+        return report.model_dump(mode="json")  # `reading` (~100 candidates) is excluded
 
     return _sse_response(_stream_run(run))

@@ -15,11 +15,16 @@ from groq import APIStatusError
 from research_agent.api import app as app_module
 from research_agent.models import (
     AgentResult,
+    DeepPlan,
+    DeepReadingList,
+    DeepReport,
     Paper,
     QueryPlan,
     RecentWindow,
+    ReportSection,
     ResearchSummary,
     SearchResult,
+    SubQuestion,
 )
 from research_agent.sources.openalex import OpenAlexRateLimitError
 
@@ -129,6 +134,45 @@ def test_llm_limits_become_clear_errors(client, monkeypatch, status, words):
     stream = client.get("/api/agent/stream", params={"question": "graph neural networks"})
     ((name, data),) = parse_sse(stream.text)
     assert (name, data["status"]) == ("failure", status)
+
+
+def test_deep_stream_sends_the_report_without_internal_candidates(client, monkeypatch):
+    paper = Paper(openalex_id="https://openalex.org/W1000001", title="Real paper")
+
+    async def fake_deep(question, *, on_step=lambda _: None, settings=None, client=None):
+        on_step("Plan: 1 sub-question(s).")
+        reading = DeepReadingList(
+            question=question,
+            plan=DeepPlan(sub_questions=[SubQuestion(question="sub q")]),
+            findings=[],
+            papers=[paper],
+            candidates=[paper] * 50,
+        )
+        return DeepReport(
+            question=question,
+            title="A review",
+            sections=[
+                ReportSection(
+                    index=0, aspect="Core", question="sub q", text="X [W1000001].", papers=[paper]
+                )
+            ],
+            sources=[paper],
+            paper_count=1,
+            reading=reading,
+        )
+
+    monkeypatch.setattr(app_module, "run_deep_research", fake_deep)
+    response = client.get("/api/deep/stream", params={"question": "broad question"})
+    events = parse_sse(response.text)
+
+    assert [name for name, _ in events] == ["step", "result"]
+    result = events[-1][1]
+    assert result["title"] == "A review"
+    assert result["sections"][0]["text"] == "X [W1000001]."
+    assert "reading" not in result  # ~100 candidates with abstracts stay server-side
+
+    body = client.post("/api/deep", json={"question": "broad question"}).json()
+    assert body["sections"][0]["aspect"] == "Core" and "reading" not in body
 
 
 def test_search_stream_sends_steps_then_result(client):

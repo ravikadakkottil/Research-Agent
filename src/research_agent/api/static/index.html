@@ -108,10 +108,12 @@
       <div class="seg" role="radiogroup" aria-label="Mode">
         <label><input type="radio" name="mode" value="search" checked><span>Pipeline</span></label>
         <label><input type="radio" name="mode" value="agent"><span>Agent</span></label>
+        <label><input type="radio" name="mode" value="deep"><span>Deep research</span></label>
       </div>
       <label><input type="checkbox" id="fresh"> Fresh results (skip cache)</label>
       <button id="run" type="submit">Search</button>
     </div>
+    <p class="meta" id="mode-hint"></p>
   </form>
 
   <section id="progress" class="card" hidden>
@@ -206,35 +208,88 @@ function renderMarkdown(md, verifiedIds, mislabeledIds = new Set()) {
   return box;
 }
 
-function renderAgent(r) {
-  const verified = new Set((r.sources || []).map((p) => (p.openalex_id || "").split("/").pop()));
-  const sources = (r.sources || []).map((p) => {
-    const href = p.doi || p.openalex_id;
-    return el("li", {},
-      el("a", { href, target: "_blank", rel: "noopener" }, p.title || "(untitled)"),
-      el("span", { class: "meta" },
-        ` · ${p.year ?? "?"} · cited by ${(p.cited_by_count ?? 0).toLocaleString()} · ${href.split("/").pop()}`));
-  });
+const shortId = (p) => (p.openalex_id || "").split("/").pop();
+
+function paperItem(p) {
+  const href = p.doi || p.openalex_id;
+  return el("li", {},
+    el("a", { href, target: "_blank", rel: "noopener" }, p.title || "(untitled)"),
+    el("span", { class: "meta" },
+      ` · ${p.year ?? "?"} · cited by ${(p.cited_by_count ?? 0).toLocaleString()} · ${shortId(p)}`));
+}
+
+// Sources + grounding warnings, shared by the agent and deep-research views.
+// Real IDs with a wrong year or title next to them are built as text, never as HTML.
+function sourcesCard(r, heading) {
+  const sources = (r.sources || []).map(paperItem);
   const notes = [];
   if (!sources.length) notes.push(el("p", { class: "meta" },
-    "The answer cites no papers from the tools: treat it as general background, not as sourced claims."));
+    "The answer cites no retrieved papers: treat it as general background, not as sourced claims."));
   if (r.unverified_ids?.length) notes.push(el("p", { class: "warn" },
-    `Unverified: ${r.unverified_ids.join(", ")}. No tool returned these IDs, so the papers may be wrong or invented.`));
-  // Real IDs with a wrong year or title next to them (built as text, never as HTML).
-  const mislabeled = r.mislabeled || [];
-  for (const m of mislabeled) {
+    `Unverified: ${r.unverified_ids.join(", ")}. These IDs weren't among the papers given, so they may be wrong or invented.`));
+  for (const m of r.mislabeled || []) {
     const real = `"${m.title}"${m.year ? ` (${m.year})` : ""}`;
     const said = m.reason === "year" ? `written as ${m.written}` : `labelled "${m.written}"`;
     notes.push(el("p", { class: "warn" }, `⚠ ${m.paper_id}: ${said}, but this ID is ${real}.`));
   }
-  const mislabeledIds = new Set(mislabeled.map((m) => m.paper_id));
+  return el("div", { class: "card" },
+    el("h2", {}, `${heading} (${sources.length})`),
+    sources.length ? el("ul", {}, ...sources) : el("span"), ...notes);
+}
+
+function renderAgent(r) {
+  const verified = new Set((r.sources || []).map(shortId));
+  const mislabeledIds = new Set((r.mislabeled || []).map((m) => m.paper_id));
   $("result").replaceChildren(
     el("div", { class: "card" }, renderMarkdown(r.answer, verified, mislabeledIds)),
-    el("div", { class: "card" },
-      el("h2", {}, `Sources (${sources.length}) · checked against tool results`),
-      sources.length ? el("ul", {}, ...sources) : el("span"), ...notes));
+    sourcesCard(r, "Sources · checked against tool results"));
   $("result").hidden = false;
 }
+
+// Deep research: title + intro, one card per section (with ITS papers), connections,
+// open problems, then all sources. A section's citations are checked against that
+// section's own papers, so its links use only those IDs.
+function renderDeep(r) {
+  const mislabeledIds = new Set((r.mislabeled || []).map((m) => m.paper_id));
+  const allIds = new Set(r.sections.flatMap((s) => s.papers.map(shortId)));
+  const cards = [
+    el("div", { class: "card" },
+      renderMarkdown(`# ${r.title}\n\n${r.introduction}`, allIds, mislabeledIds),
+      el("p", { class: "meta" },
+        `${r.paper_count} unique papers · ${r.sections.length} sections, each researched separately`)),
+  ];
+  for (const s of r.sections) {
+    const heading = `## ${s.index + 1}. ${s.aspect || s.question}`;
+    const body = [renderMarkdown(`${heading}\n\n${s.text}`, new Set(s.papers.map(shortId)), mislabeledIds)];
+    if (s.error) body.push(el("p", { class: "warn" }, `This section couldn't be written: ${s.error}`));
+    if (s.key_points?.length) body.push(el("h2", {}, "Key points"), list(s.key_points));
+    body.push(el("p", { class: "meta" }, `Searched as: ${s.question}`));
+    if (s.papers.length) body.push(el("details", {},
+      el("summary", {}, `Papers for this section (${s.papers.length})`),
+      el("ul", {}, ...s.papers.map(paperItem))));
+    cards.push(el("div", { class: "card" }, ...body));
+  }
+  const frame = [
+    r.connections && `## How the parts connect\n\n${r.connections}`,
+    r.open_problems?.length && `## Open problems\n\n${r.open_problems.map((p) => `- ${p}`).join("\n")}`,
+  ].filter(Boolean).join("\n\n");
+  if (frame) cards.push(el("div", { class: "card" }, renderMarkdown(frame, allIds, mislabeledIds)));
+  cards.push(sourcesCard(r, "Cited papers · checked against each section's papers"));
+  $("result").replaceChildren(...cards);
+  $("result").hidden = false;
+}
+
+const HINTS = {
+  search: "One focused topic: a balanced 12-paper reading list and a summary (~10 s).",
+  agent: "The LLM picks its own tools: good for specific lookups (\"find X and papers citing it\").",
+  deep: "Broad questions: split into 2-3 parts, each researched separately, one sectioned report. " +
+        "Takes 1-2 minutes and ~20-25k LLM tokens (about 5x a normal search).",
+};
+function showHint() {
+  $("mode-hint").textContent = HINTS[document.querySelector("input[name=mode]:checked").value];
+}
+document.querySelectorAll("input[name=mode]").forEach((r) => r.addEventListener("change", showHint));
+showHint();
 
 function finish(statusText, isError = false) {
   source?.close();          // IMPORTANT: otherwise EventSource auto-reconnects and re-runs the job
@@ -267,7 +322,7 @@ $("form").addEventListener("submit", (e) => {
   });
   source.addEventListener("result", (ev) => {
     const data = JSON.parse(ev.data);
-    mode === "search" ? renderSearch(data) : renderAgent(data);
+    ({ search: renderSearch, agent: renderAgent, deep: renderDeep })[mode](data);
     finish("Done — show steps");
   });
   source.addEventListener("failure", (ev) => {
