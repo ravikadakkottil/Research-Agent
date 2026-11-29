@@ -62,7 +62,9 @@ class Fakes:
         write_fail=(),
         assemble_fail=False,
         extra_cite=None,
+        messy=False,
     ):
+        self.messy = messy  # write citations the way the live LLM did
         self.subs = subs or list(PAPERS)
         self.delays = delays or {}
         self.fail = set(fail)
@@ -87,7 +89,7 @@ class Fakes:
                 raise ValueError("assemble broke")
             return ReportFrame(
                 title="A review",
-                introduction="Intro.",
+                introduction="Intro [W1000001, W1000002]." if self.messy else "Intro.",
                 connections="Both build on [W1000003].",
                 open_problems=["Open 1"],
             )
@@ -107,6 +109,8 @@ class Fakes:
             ids = [p["openalex_id"] for p in payload["papers"][:2]]
             ids += [self.extra_cite[sub]] if sub in self.extra_cite else []
             text = " ".join(f"Finding [{i}]." for i in ids)
+            if self.messy:  # as in the live report: wrapped citation + an ID list
+                text = f"Early work [Some title (2020) [{ids[0]}]]; later [{', '.join(ids)}]."
             return SectionDraft(text=text, key_points=[f"point about {sub}"])
         finally:
             self.writing -= 1
@@ -257,6 +261,18 @@ def test_each_writer_sees_only_its_own_papers_and_the_report_is_grounded(monkeyp
     assert md.startswith("# A review\n\nIntro.\n\n## 1. Core Topic")
     assert "## How the parts connect" in md and "- Open 1" in md
     assert "reading" not in rep.model_dump()  # ~100 candidates stay out of API responses
+
+
+def test_messy_citations_are_normalized_before_grounding(monkeypatch):
+    Fakes(monkeypatch, messy=True)
+    rep, _ = report()
+    assert (
+        rep.sections[0].text
+        == "Early work Some title (2020) [W1000001]; later [W1000001] [W1000002]."
+    )
+    assert rep.introduction == "Intro [W1000001] [W1000002]."
+    assert rep.unverified_ids == []  # still grounded after the rewrite
+    assert "W1000002" in _ids(rep.sources)
 
 
 def test_a_section_citing_another_sections_paper_is_flagged(monkeypatch):

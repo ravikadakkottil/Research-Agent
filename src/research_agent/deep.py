@@ -56,7 +56,7 @@ from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
 from langgraph.types import Send
 
-from research_agent.agent.grounding import check_citations, check_labels
+from research_agent.agent.grounding import check_citations, check_labels, normalize_citations
 from research_agent.agent.history import estimate_tokens
 from research_agent.cache import ResponseCache
 from research_agent.config import Settings, get_settings
@@ -326,11 +326,11 @@ async def _node_write(task: WriteTask, runtime: Ctx) -> dict:
             ctx.on_step(f"{prefix}FAILED to write: {error}")
             return {"sections": [section.model_copy(update={"error": error})]}
     ctx.on_step(f"{prefix}Written: {len(draft.text.split())} words")
-    return {
-        "sections": [
-            section.model_copy(update={"text": draft.text, "key_points": draft.key_points})
-        ]
+    update = {
+        "text": normalize_citations(draft.text),  # "[W1]" only, before grounding and display
+        "key_points": [normalize_citations(k) for k in draft.key_points],
     }
+    return {"sections": [section.model_copy(update=update)]}
 
 
 # --- report: assemble + ground ----------------------------------------------------------
@@ -371,7 +371,14 @@ async def _node_assemble(state: DeepState, runtime: Ctx) -> dict:
     except Exception as exc:  # noqa: BLE001 - keep the written sections
         error = describe_llm_limit(exc) or f"{type(exc).__name__}: {exc}"
         ctx.on_step(f"Assemble FAILED ({error}): the sections are kept with a plain frame")
-        frame = _fallback_frame(state["question"], sections)
+        return {"frame": _fallback_frame(state["question"], sections)}
+    frame = frame.model_copy(
+        update={
+            "introduction": normalize_citations(frame.introduction),
+            "connections": normalize_citations(frame.connections),
+            "open_problems": [normalize_citations(p) for p in frame.open_problems],
+        }
+    )
     return {"frame": frame}
 
 

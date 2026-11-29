@@ -33,7 +33,12 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
 
-from research_agent.agent.grounding import check_citations, check_labels, describe_mismatch
+from research_agent.agent.grounding import (
+    check_citations,
+    check_labels,
+    describe_mismatch,
+    normalize_citations,
+)
 from research_agent.agent.history import estimate_tokens, fit_history
 from research_agent.agent.tools import TOOL_SCHEMAS, AgentTools
 from research_agent.config import Settings, get_settings
@@ -191,7 +196,8 @@ async def _node_ground(state: AgentState, runtime: Ctx) -> dict:
     """Check the answer's [W...] citations against what the tools actually returned."""
     ctx = runtime.context
     ctx.on_step("No tool call -> final answer.")
-    answer = state["messages"][-1]["content"] or ""
+    # "[W1, W2]" / "[Title [W1]]" -> "[W1] [W2]" / "Title [W1]": what the UI links and checks
+    answer = normalize_citations(state["messages"][-1]["content"] or "")
     with observe("grounding check", input={"papers_seen": len(ctx.tools.seen)}) as obs:
         sources, unverified = check_citations(answer, ctx.tools.seen)
         mislabeled = check_labels(answer, ctx.tools.seen)

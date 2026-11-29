@@ -190,6 +190,8 @@ Citing (checked automatically afterwards):
 - Mention ONLY papers from the list. Never add papers from memory, even famous ones.
 - Every time you mention a paper, put its openalex_id in square brackets right after it,
   copied exactly: "Graph Attention Networks (2017) [W2766453196]".
+- One ID per bracket: "[W1] [W2]", never "[W1, W2]". Never put brackets around the title
+  or the whole citation: write "Title (2017) [W1]", not "[Title (2017) [W1]]".
 - Use the title and year from the SAME paper as that ID.
 - Not every paper needs to be cited; cite the ones that support what you write.
 """.strip()
@@ -215,6 +217,7 @@ Return ONLY JSON with this exact shape:
 Rules:
 - Base everything on the sections. No new facts, no new papers.
 - Copy any [W...] ID exactly as it appears in a section, next to the same paper.
+- One ID per bracket: "[W1] [W2]", never "[W1, W2]".
 """.strip()
 
 

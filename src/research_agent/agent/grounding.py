@@ -62,6 +62,26 @@ MIN_EXTRA_WORDS = 2
 _YEAR_CELL = re.compile(r"\s*\**\s*((?:19|20)\d{2})\s*\**\s*")  # a table cell that IS a year
 
 
+# --- citation format -------------------------------------------------------------------
+# LLMs don't always write "[W123]" as asked. Seen in a live deep-research report:
+#   "[Therapeutic genome editing ... (2016) [W2260024370]]"   the whole citation wrapped
+#   "[W2073217307, W3015140168, W4402439666]"                  several IDs in one bracket
+# The checks find IDs anywhere, but the UI links only "[W123]", so these showed as plain
+# text, and an unverified ID inside a list wasn't marked red in place.
+_WRAPPED = re.compile(r"\[((?:[^\[\]\n]*\[W\d{4,}\])+[^\[\]\n]*)\]")  # [text [W1]; text [W2]]
+_ID_LIST = re.compile(r"\[(W\d{4,}(?:\s*[,;]\s*W\d{4,})+)\]")  # [W1, W2; W3]
+
+
+def normalize_citations(text: str) -> str:
+    """One ID per bracket, no brackets around a whole citation: '[W1]' only."""
+    if not text:
+        return text
+    text = _WRAPPED.sub(lambda m: m.group(1), text)
+    return _ID_LIST.sub(
+        lambda m: " ".join(f"[{i}]" for i in re.split(r"\s*[,;]\s*", m.group(1))), text
+    )
+
+
 def cited_ids(answer: str) -> list[str]:
     """OpenAlex IDs mentioned in the answer, in order of first appearance."""
     return list(dict.fromkeys(OPENALEX_ID.findall(answer or "")))

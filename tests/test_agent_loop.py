@@ -124,6 +124,18 @@ def test_tool_call_then_grounded_answer(fake_llm):
         assert {t["function"]["name"] for t in request["tools"]} >= {"search_papers"}
 
 
+def test_answer_citations_are_normalized(fake_llm):
+    fake_llm(
+        [
+            reply(calls=[tool_call("c1", "search_papers", query="graph attention")]),
+            reply("GAT and HAN [W2766453196, W2911286998]."),
+        ]
+    )
+    result, _ = run("q")
+    assert result.answer == "GAT and HAN [W2766453196] [W2911286998]."
+    assert len(result.sources) == 2 and result.unverified_ids == []
+
+
 def test_mislabeled_citation_is_reported(fake_llm):
     fake_llm(
         [

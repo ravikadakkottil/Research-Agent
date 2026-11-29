@@ -11,6 +11,7 @@ from research_agent.agent.grounding import (
     check_labels,
     cited_ids,
     describe_mismatch,
+    normalize_citations,
 )
 from research_agent.agent.tools import AgentTools
 from research_agent.models import Paper
@@ -172,6 +173,56 @@ def test_each_id_is_reported_once_and_only_its_own_label_counts():
     # The second GAT mention is wrong; HAN has no label of its own (the year before it
     # belongs to the previous ID), so it isn't judged.
     assert (m.paper_id, m.written) == ("W2766453196", "2012")
+
+
+# --- citation format (strings from a live deep-research report, 2026-11-29) ------------
+
+
+def test_wrapped_citations_lose_their_outer_brackets():
+    wrapped = (
+        "could enhance in‑vivo editing [Therapeutic genome editing by combined viral and "
+        "non‑viral delivery of CRISPR system components in vivo (2016) [W2260024370]]."
+    )
+    assert normalize_citations(wrapped) == (
+        "could enhance in‑vivo editing Therapeutic genome editing by combined viral and "
+        "non‑viral delivery of CRISPR system components in vivo (2016) [W2260024370]."
+    )
+    two = (
+        "[CRISPR/Cas9 Delivery Systems to Enhance Gene Editing Efficiency (2025) [W4410119703]; "
+        "Strategies for nonviral nanoparticle‑based delivery of CRISPR/Cas9 therapeutics (2019) [W2989975297]]"
+    )
+    assert normalize_citations(two) == (
+        "CRISPR/Cas9 Delivery Systems to Enhance Gene Editing Efficiency (2025) [W4410119703]; "
+        "Strategies for nonviral nanoparticle‑based delivery of CRISPR/Cas9 therapeutics (2019) [W2989975297]"
+    )
+
+
+def test_id_lists_become_one_bracket_per_id():
+    listed = "nanoparticles [W2073217307, W3015140168, W4402439666, W4410823748]."
+    assert normalize_citations(listed) == (
+        "nanoparticles [W2073217307] [W3015140168] [W4402439666] [W4410823748]."
+    )
+    assert (
+        normalize_citations("risks [W3043842501; W4410119703]")
+        == "risks [W3043842501] [W4410119703]"
+    )
+
+
+def test_correct_citations_and_other_brackets_are_left_alone():
+    for text in (
+        "Graph Attention Networks (2017) [W2766453196] and HAN [W2911286998].",
+        "[W1000001] [W1000002]",
+        "a [Markdown link](https://example.org) and [a note] and [W12]",  # W12: not an ID
+        "",
+    ):
+        assert normalize_citations(text) == text
+
+
+def test_normalized_text_lets_the_label_check_see_the_year():
+    # Wrapped, the year sat inside a bracket with the ID; normalized, it's an ordinary label.
+    text = normalize_citations("[Long Short‑Term Memory (2017) [W2064675550]]")
+    (m,) = check_labels(text, REAL_SEEN)
+    assert (m.paper_id, m.written, m.year) == ("W2064675550", "2017", 1997)
 
 
 class FakeOpenAlex:

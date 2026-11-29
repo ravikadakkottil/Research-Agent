@@ -191,11 +191,13 @@ function renderMarkdown(md, verifiedIds, mislabeledIds = new Set()) {
     .replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => stash(t, true))
     .replace(/\\\[([\s\S]+?)\\\]/g, (_, t) => stash(t, true))
     .replace(/\\\(([\s\S]+?)\\\)/g, (_, t) => stash(t, false))
-    .replace(/\[(W\d{4,})\]/g, (_, id) => !verifiedIds.has(id)
-      ? `<span class="cite unverified" title="No tool returned this ID">[${id} unverified]</span>`
+    // "[W1]" and, as a safety net (the server normalizes these), "[W1, W2; W3]":
+    // every ID gets its own link or red mark, so none can hide inside a list.
+    .replace(/\[(W\d{4,}(?:\s*[,;]\s*W\d{4,})*)\]/g, (_, ids) => ids.split(/\s*[,;]\s*/).map((id) => !verifiedIds.has(id)
+      ? `<span class="cite unverified" title="Not among the papers given">[${id} unverified]</span>`
       : mislabeledIds.has(id)
         ? `<a class="cite mislabeled" href="https://openalex.org/${id}" title="The label next to this ID doesn't match the paper (see below)">[${id} ⚠]</a>`
-        : `<a class="cite" href="https://openalex.org/${id}">[${id}]</a>`);
+        : `<a class="cite" href="https://openalex.org/${id}">[${id}]</a>`).join(" "));
   let html = marked.parse(src, { gfm: true });
   html = html.replace(/KATEXMATH(\d+)END/g, (_, i) => {
     const { tex, display } = math[Number(i)];
