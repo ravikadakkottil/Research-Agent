@@ -56,7 +56,8 @@ class AgentTools:
         # accepts only these as sources.
         self.seen: dict[str, Paper] = {}
 
-    def _remember(self, papers: list[Paper]) -> None:
+    def remember(self, papers: list[Paper]) -> None:
+        """Count these papers as known (tools call it; a chat follow-up pre-loads with it)."""
         for paper in papers:
             if paper.openalex_id:
                 self.seen.setdefault(short_id(paper.openalex_id), paper)
@@ -68,7 +69,7 @@ class AgentTools:
     # --- tool implementations --------------------------------------------------
     async def search_papers(self, query: str, limit: int | None = None) -> dict[str, Any]:
         papers = await self._client.search_works(query, per_page=self._clamp_limit(limit))
-        self._remember(papers)
+        self.remember(papers)
         return {
             "query": query,
             "count": len(papers),
@@ -78,7 +79,7 @@ class AgentTools:
     async def get_paper(self, paper_id: str) -> dict[str, Any]:
         work = await self._client.get_work(paper_id)
         paper = parse_work(work)
-        self._remember([paper])
+        self.remember([paper])
         refs = work.get("referenced_works") or []
         return {
             **_compact(paper),
@@ -88,7 +89,7 @@ class AgentTools:
 
     async def get_citations(self, paper_id: str, limit: int | None = None) -> dict[str, Any]:
         papers = await self._client.get_citing_works(paper_id, self._clamp_limit(limit))
-        self._remember(papers)
+        self.remember(papers)
         return {
             "paper_id": normalize_paper_id(paper_id),
             "relation": "papers_that_cite_this_work",
@@ -98,7 +99,7 @@ class AgentTools:
 
     async def get_references(self, paper_id: str, limit: int | None = None) -> dict[str, Any]:
         papers = await self._client.get_referenced_works(paper_id, self._clamp_limit(limit))
-        self._remember(papers)
+        self.remember(papers)
         return {
             "paper_id": normalize_paper_id(paper_id),
             "relation": "papers_referenced_by_this_work",

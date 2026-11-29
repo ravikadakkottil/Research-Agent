@@ -183,6 +183,19 @@ python main.py
 | `GET /api/search/stream?question=…` | Same as `/api/search`, streamed as SSE events (`step`, `result`, `failure`) |
 | `GET /api/agent/stream?question=…` | Agent, streamed |
 | `GET /api/deep/stream?question=…` | Deep research, streamed |
+
+**Chat API** (needs a login; conversations are stored per user):
+
+| Endpoint | Description |
+|---|---|
+| `POST /auth/login` `{email}` | sign in with an email (sets a signed session cookie); `GET /auth/me`, `POST /auth/logout` |
+| `GET` / `POST /api/conversations` | list your conversations (newest first) / start one |
+| `GET` / `PATCH` / `DELETE /api/conversations/{id}` | a conversation with all its messages and results / rename / delete |
+| `GET /api/conversations/{id}/stream?mode=search\|agent\|deep&question=…` | run one turn and save it. Follow-ups use the conversation: the agent reads the earlier turns and may cite their papers; pipeline and deep first rewrite a follow-up into a standalone question |
+
+> **Login is email only:** it identifies a user, it doesn't authenticate them. Anyone who
+> can reach the server and types your email sees your history. Keep the server on
+> `127.0.0.1` (the default) until a real login (magic link or password) is added.
 | `GET /health` | Health check |
 
 ```bash
@@ -223,6 +236,10 @@ All settings live in `src/research_agent/config.py` and can be overridden in `.e
 | `DEEP_MAX_SUB_QUESTIONS` | `3` | deep research: maximum sub-questions (each is one pipeline run) |
 | `DEEP_PARALLEL_WRITERS` | `1` | deep research: section writers at once (raise on a paid LLM tier) |
 | `DEEP_WRITER_MAX_INPUT_TOKENS` | `5000` | deep research: size budget per section writer; abstracts are shortened to fit |
+| `CHAT_DB_PATH` | `<cache dir>/chat.sqlite` | users, conversations and messages (keep it outside synced folders) |
+| `SESSION_SECRET` | generated once | signs the login cookie; if unset, a random key is kept in `<cache dir>/session.key` |
+| `CHAT_CONTEXT_TURNS` | `3` | earlier question/answer pairs a follow-up sees |
+| `CHAT_CONTEXT_ANSWER_CHARS` | `1500` | each earlier answer is shortened to this for the context |
 | `EUROPEPMC_ENABLED` | `true` | Europe PMC search for biomedical questions |
 | `EUROPEPMC_TIMEOUT_SECONDS` | `20` | time limit for that step (then OpenAlex only) |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | none | Langfuse project keys; tracing is on when both are set |
@@ -272,7 +289,8 @@ src/research_agent/
   tracing.py                            Langfuse tracing helpers (no-op without keys)
   agent/                                tool-calling agent (LangGraph loop), tools, history
                                         budget, grounding
-  api/                                  FastAPI app + web UI
+  chat/                                 chat store (SQLite), follow-up context, one chat turn
+  api/                                  FastAPI app, chat routes, SSE streaming, web UI
   evals/                                golden matching, LLM judge, metrics, runner
 evals/                                  golden dataset, eval + compare scripts, results
 tests/
@@ -289,6 +307,9 @@ tests/
 - [x] Check that the title and year next to each cited ID match that paper
 - [x] Deep-research mode (planner + parallel sub-researchers + sectioned, checked report)
 - [ ] Deep research: always research the original question as the first section
+- [x] Chat backend: email login, stored conversations, follow-up questions
+- [ ] Chat web UI: conversation sidebar, mode dropdown, follow-ups in the browser
+- [ ] Real login (magic link or password)
 - [ ] Full-text RAG over open-access PDFs
 
 ## Acknowledgements

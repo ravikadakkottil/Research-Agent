@@ -221,6 +221,29 @@ Rules:
 """.strip()
 
 
+# Chat follow-ups for the pipeline / deep research, which only take ONE question
+# (chat/context.py). The agent doesn't need this: it reads the conversation itself.
+FOLLOWUP_REWRITE_PROMPT = """
+You turn a follow-up message in a research conversation into ONE standalone research
+question that a paper-search system can run without seeing the conversation.
+
+You receive the earlier turns (questions, shortened answers, papers they cited) and the
+new message.
+
+Return ONLY JSON with this exact shape:
+{
+  "question": string  // the standalone question, 5 to 25 words
+}
+
+Rules:
+- Replace every reference to the conversation ("it", "that method", "the second paper",
+  "those results") with what it refers to, by name.
+- Keep the user's intent and any time range they state ("since 2020") word for word.
+- If the new message is already a standalone question (a new topic), return it unchanged.
+- Don't answer the question and don't add topics the user didn't ask about.
+""".strip()
+
+
 # Sent as the last message when the history is too long for more tool calls.
 AGENT_FINISH_PROMPT = """
 The conversation has reached its size limit, so no more tool calls are possible.

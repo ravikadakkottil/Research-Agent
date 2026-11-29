@@ -8,6 +8,7 @@ groq==1.7.0
 httpx==0.28.1
 langfuse==5.2.0   # tracing; brings opentelemetry-sdk (used directly in tracing.py + tests)
 langgraph==1.2.24  # pipeline orchestration (pipeline.py); brings langchain-core
+itsdangerous==2.2.0  # signed session cookie for the chat login (Starlette SessionMiddleware)
 pydantic==2.14.3
 pydantic-settings==2.16.3
 python-dotenv==1.2.4

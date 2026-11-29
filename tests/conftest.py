@@ -7,8 +7,13 @@ values in pydantic-settings, so your real key is never used by tests.
 """
 
 import os
+import tempfile
+from pathlib import Path
 
 os.environ["GROQ_API_KEY"] = "test-key-not-used"
+# The app opens its chat database at startup: never the real one (your history).
+os.environ["CHAT_DB_PATH"] = str(Path(tempfile.mkdtemp(prefix="ra-test-")) / "chat.sqlite")
+os.environ["SESSION_SECRET"] = "test-session-secret"
 os.environ.pop("OPENALEX_API_KEY", None)
 # Never touch the real on-disk caches from tests.
 os.environ["CACHE_ENABLED"] = "false"

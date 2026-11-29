@@ -177,6 +177,22 @@ class Settings(BaseSettings):
     # shortened until the request fits. One request may not exceed 8000 (HTTP 413).
     deep_writer_max_input_tokens: int = 5000
 
+    # --- Chat (web UI) -------------------------------------------------------------
+    # Users, conversations and messages. Default: next to the caches, i.e. OUTSIDE
+    # OneDrive (a synced SQLite file gets locked). Empty = <cache_dir>/chat.sqlite.
+    chat_db_path: Path | None = None
+    # Signs the login cookie. Unset: a random key is created once and kept in
+    # <cache_dir>/session.key, so logins survive a server restart.
+    session_secret: SecretStr | None = None
+    session_days: int = 30
+    # Follow-ups: how much of the conversation a new question gets as context.
+    chat_context_turns: int = 3  # earlier question/answer pairs
+    chat_context_answer_chars: int = 1500  # each earlier answer shortened to this
+
+    @property
+    def chat_db(self) -> Path:
+        return self.chat_db_path or self.cache_dir / "chat.sqlite"
+
 
 @lru_cache
 def get_settings() -> Settings:

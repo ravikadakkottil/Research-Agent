@@ -43,7 +43,7 @@ from research_agent.agent.history import estimate_tokens, fit_history
 from research_agent.agent.tools import TOOL_SCHEMAS, AgentTools
 from research_agent.config import Settings, get_settings
 from research_agent.llm import get_client, usage_details
-from research_agent.models import AgentResult
+from research_agent.models import AgentResult, Paper
 from research_agent.prompts import AGENT_FINISH_PROMPT, AGENT_PROMPT
 from research_agent.sources.openalex import create_openalex_client
 from research_agent.tracing import current_trace_url, observe, score_trace, trace
@@ -281,12 +281,20 @@ async def run_tool_agent(
     *,
     on_step: Callable[[str], None] = _noop,
     settings: Settings | None = None,
+    history: list[dict[str, str]] | None = None,
+    known_papers: list[Paper] | None = None,
 ) -> AgentResult:
+    """
+    history       earlier chat turns as messages (chat/context.py), placed between the
+                  system prompt and the question: the model reads the conversation
+    known_papers  papers those turns cited: pre-loaded into tools.seen, so citing one
+                  again in a follow-up counts as verified
+    """
     settings = settings or get_settings()
     # One "agent" trace per question: each LLM turn is a generation, each tool call
     # a "tool" observation, so the trace reads like the agent's reasoning log.
     with trace("agent", as_type="agent", input={"question": user_question}) as root:
-        result = await _run(user_question, settings, on_step)
+        result = await _run(user_question, settings, on_step, history or [], known_papers or [])
         root.update(
             output={
                 "answer": result.answer,
@@ -304,19 +312,26 @@ async def run_tool_agent(
 
 
 async def _run(
-    user_question: str, settings: Settings, on_step: Callable[[str], None]
+    user_question: str,
+    settings: Settings,
+    on_step: Callable[[str], None],
+    history: list[dict[str, str]],
+    known_papers: list[Paper],
 ) -> AgentResult:
     async with create_openalex_client(settings) as client:
-        context = AgentContext(
-            settings=settings,
-            llm=get_client(),
-            tools=AgentTools(client, default_limit=settings.agent_default_limit),
-            on_step=on_step,
-        )
+        tools = AgentTools(client, default_limit=settings.agent_default_limit)
+        tools.remember(known_papers)
+        if history:
+            on_step(
+                f"Conversation context: {len(history) // 2} earlier turn(s), "
+                f"{len(tools.seen)} known paper(s)"
+            )
+        context = AgentContext(settings=settings, llm=get_client(), tools=tools, on_step=on_step)
         state = await agent_graph().ainvoke(
             {
                 "messages": [
                     {"role": "system", "content": AGENT_PROMPT},
+                    *history,
                     {"role": "user", "content": user_question},
                 ]
             },
