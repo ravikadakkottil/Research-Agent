@@ -1,0 +1,5414 @@
+{
+  "meta": {
+    "label": "deep-v1",
+    "timestamp": "2026-11-29T12:38:12",
+    "version": "0.4.0",
+    "git": {
+      "commit": "d2055ee",
+      "uncommitted_changes": true
+    },
+    "mode": "deep",
+    "runs": 1,
+    "topics": 13,
+    "failed_runs": 0,
+    "pipeline_cache": false,
+    "reranked": true,
+    "mean_latency_s": 42.89,
+    "openalex_requests": 217,
+    "europepmc": {
+      "skipped": 8,
+      "ok": 5
+    },
+    "judge": {
+      "model": "openai/gpt-oss-120b",
+      "version": 1,
+      "llm_calls": 19
+    },
+    "settings": {
+      "llm_model": "openai/gpt-oss-20b",
+      "relevant_count": 10,
+      "recent_count": 10,
+      "highly_cited_count": 10,
+      "default_recent_years": 3,
+      "target_final_papers": 12,
+      "select_relevant": 3,
+      "select_recent": 3,
+      "select_highly_cited": 3,
+      "select_cited_by_top": 3,
+      "rerank_enabled": true,
+      "embedding_model": "gemini-embedding-001",
+      "embedding_dimensions": 768,
+      "rerank_min_similarity": 0.66,
+      "citation_expansion_enabled": true,
+      "expansion_seed_count": 15,
+      "expansion_min_citers": 3,
+      "expansion_max_papers": 10,
+      "expansion_min_similarity": 0.68,
+      "europepmc_enabled": true,
+      "europepmc_count": 25,
+      "europepmc_timeout_seconds": 20.0
+    }
+  },
+  "overall": {
+    "recall": {
+      "mean": 0.8205128205128205,
+      "spread": null
+    },
+    "candidate_recall": {
+      "mean": 0.9743589743589743,
+      "spread": null
+    },
+    "shortlist_recall": {
+      "mean": 0.9358974358974359,
+      "spread": null
+    },
+    "recall_foundational": {
+      "mean": 0.8461538461538461,
+      "spread": null
+    },
+    "recall_recent": {
+      "mean": 0.75,
+      "spread": null
+    },
+    "precision": {
+      "mean": 0.8243404531090636,
+      "spread": null
+    },
+    "recent_precision": {
+      "mean": 0.6519230769230769,
+      "spread": null
+    },
+    "expansion_precision": {
+      "mean": 0.8646686646686647,
+      "spread": null
+    },
+    "grounding": {
+      "mean": null,
+      "spread": null
+    }
+  },
+  "per_topic": {
+    "rag": {
+      "recall": 1.0,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 1.0,
+      "recall_recent": 1.0,
+      "precision": 0.9333333333333333,
+      "recent_precision": 1.0,
+      "expansion_precision": 1.0,
+      "grounding": null
+    },
+    "llm-tool-use": {
+      "recall": 0.5,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 0.5,
+      "recall_recent": null,
+      "precision": 0.8333333333333334,
+      "recent_precision": 0.8,
+      "expansion_precision": 0.8888888888888888,
+      "grounding": null
+    },
+    "llm-reasoning": {
+      "recall": 1.0,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 1.0,
+      "recall_recent": 1.0,
+      "precision": 0.625,
+      "recent_precision": 0.6666666666666666,
+      "expansion_precision": 0.5454545454545454,
+      "grounding": null
+    },
+    "transformers": {
+      "recall": 0.5,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 0.5,
+      "recall_foundational": 0.5,
+      "recall_recent": null,
+      "precision": 0.71875,
+      "recent_precision": 0.25,
+      "expansion_precision": 0.7142857142857143,
+      "grounding": null
+    },
+    "diffusion": {
+      "recall": 1.0,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 1.0,
+      "recall_recent": null,
+      "precision": 0.8,
+      "recent_precision": 0.5,
+      "expansion_precision": 0.7777777777777778,
+      "grounding": null
+    },
+    "gnn-drug-discovery": {
+      "recall": 1.0,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 1.0,
+      "recall_recent": null,
+      "precision": 0.6818181818181818,
+      "recent_precision": 0.25,
+      "expansion_precision": 0.7,
+      "grounding": null
+    },
+    "protein-structure": {
+      "recall": 1.0,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 1.0,
+      "recall_recent": 1.0,
+      "precision": 0.6923076923076923,
+      "recent_precision": 0.8333333333333334,
+      "expansion_precision": 0.9,
+      "grounding": null
+    },
+    "crispr": {
+      "recall": 0.6666666666666666,
+      "candidate_recall": 0.6666666666666666,
+      "shortlist_recall": 0.6666666666666666,
+      "recall_foundational": 1.0,
+      "recall_recent": 0.0,
+      "precision": 1.0,
+      "recent_precision": 1.0,
+      "expansion_precision": 1.0,
+      "grounding": null
+    },
+    "immunotherapy-biomarkers": {
+      "recall": 1.0,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 1.0,
+      "recall_recent": null,
+      "precision": 0.7777777777777778,
+      "recent_precision": 0.0,
+      "expansion_precision": 0.7142857142857143,
+      "grounding": null
+    },
+    "mrna-vaccines": {
+      "recall": 1.0,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 1.0,
+      "recall_recent": null,
+      "precision": 0.967741935483871,
+      "recent_precision": 1.0,
+      "expansion_precision": 1.0,
+      "grounding": null
+    },
+    "perovskite-solar": {
+      "recall": 1.0,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 1.0,
+      "recall_recent": null,
+      "precision": 0.95,
+      "recent_precision": 0.8,
+      "expansion_precision": 1.0,
+      "grounding": null
+    },
+    "li-ion-batteries": {
+      "recall": 0.5,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 0.5,
+      "recall_recent": null,
+      "precision": 0.7666666666666667,
+      "recent_precision": 0.5,
+      "expansion_precision": 1.0,
+      "grounding": null
+    },
+    "misinformation": {
+      "recall": 0.5,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 0.5,
+      "recall_recent": null,
+      "precision": 0.9696969696969697,
+      "recent_precision": 0.875,
+      "expansion_precision": 1.0,
+      "grounding": null
+    }
+  },
+  "runs": [
+    {
+      "topic_id": "rag",
+      "run": 1,
+      "error": null,
+      "recall": 1.0,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 1.0,
+      "recall_recent": 1.0,
+      "precision": 0.9333333333333333,
+      "recent_precision": 1.0,
+      "expansion_precision": 1.0,
+      "grounding": null,
+      "recent_median_citations": 2113.0,
+      "future_dated": 0,
+      "latency_s": 15.52,
+      "openalex_requests": 16,
+      "query": "relevance: Foundational methods and landmark papers in retrieval-augmented generation for knowledge-intensive NLP tasks | Applications of retrieval-augmented generation in knowledge-intensive NLP tasks across domains | Limitations and challenges of retrieval-augmented generation for knowledge-intensive NLP tasks | core: Foundational methods and landmark papers in retrieval-augmented generation for knowledge-intensive NLP tasks | Applications of retrieval-augmented generation in knowledge-intensive NLP tasks across domains | Limitations and challenges of retrieval-augmented generation for knowledge-intensive NLP tasks",
+      "recent_window": "2024+ (field_pace)",
+      "missed": [],
+      "dropped_in_rerank": [],
+      "dropped_in_selection": [],
+      "found_by_expansion": [],
+      "found_by_europepmc": [],
+      "europepmc": "skipped (not a biomedical topic); skipped (not a biomedical topic); skipped (not a biomedical topic)",
+      "papers": [
+        {
+          "title": "A Systematic Review of Key Retrieval-Augmented Generation (RAG) Systems: Progress, Gaps, and Future Directions",
+          "year": 2025,
+          "cited_by_count": 182,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7887,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Comprehensive review of RAG systems, directly relevant.",
+          "is_golden": false
+        },
+        {
+          "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+          "year": 2020,
+          "cited_by_count": 21253,
+          "reasons": [
+            "relevant",
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7792,
+          "cocited_by": 11,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Directly studies RAG for knowledge‑intensive NLP tasks.",
+          "is_golden": true
+        },
+        {
+          "title": "Retrieval-augmented Generation across Heterogeneous Knowledge",
+          "year": 2022,
+          "cited_by_count": 104,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7711,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Discusses RAG across heterogeneous knowledge for various NLP tasks.",
+          "is_golden": false
+        },
+        {
+          "title": "A Survey on RAG Meeting LLMs: Towards Retrieval-Augmented Large Language Models",
+          "year": 2024,
+          "cited_by_count": 2113,
+          "reasons": [
+            "recent",
+            "highly_cited"
+          ],
+          "similarity": 0.7744,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Survey of RAG techniques for LLMs, directly relevant.",
+          "is_golden": false
+        },
+        {
+          "title": "RAGAs: Automated Evaluation of Retrieval Augmented Generation",
+          "year": 2024,
+          "cited_by_count": 2062,
+          "reasons": [
+            "recent",
+            "highly_cited"
+          ],
+          "similarity": 0.7535,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Focuses on evaluating RAG pipelines, directly related to RAG methods",
+          "is_golden": false
+        },
+        {
+          "title": "Benchmarking Large Language Models in Retrieval-Augmented Generation",
+          "year": 2024,
+          "cited_by_count": 1427,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7424,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Evaluates RAG impact on LLMs, directly addresses retrieval-augmented generation",
+          "is_golden": false
+        },
+        {
+          "title": "Retrieval-Augmented Generation for Large Language Models: A Survey",
+          "year": 2023,
+          "cited_by_count": 9114,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7792,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Survey covering RAG methods for large language models.",
+          "is_golden": true
+        },
+        {
+          "title": "A Survey on Hallucination in Large Language Models: Principles, Taxonomy, Challenges, and Open Questions",
+          "year": 2025,
+          "cited_by_count": 7499,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.6846,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Focuses on hallucination, not RAG methods",
+          "is_golden": false
+        },
+        {
+          "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
+          "year": 2024,
+          "cited_by_count": 3828,
+          "reasons": [
+            "recent",
+            "highly_cited"
+          ],
+          "similarity": 0.7313,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Applies graph-based RAG to query-focused summarization, a knowledge-intensive task.",
+          "is_golden": false
+        },
+        {
+          "title": "Active Retrieval Augmented Generation",
+          "year": 2023,
+          "cited_by_count": 2003,
+          "reasons": [
+            "relevant",
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7549,
+          "cocited_by": 6,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Introduces active retrieval‑augmented generation technique.",
+          "is_golden": false
+        },
+        {
+          "title": "Retrieval Augmented Language Model Pre-Training",
+          "year": 2020,
+          "cited_by_count": 2610,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7379,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Introduces retrieval-augmented pretraining, foundational for generation on knowledge-intensive tasks.",
+          "is_golden": false
+        },
+        {
+          "title": "Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection",
+          "year": 2024,
+          "cited_by_count": 3527,
+          "reasons": [
+            "recent",
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7312,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Self-RAG learns retrieval, generation, critique, directly advancing RAG methods.",
+          "is_golden": false
+        },
+        {
+          "title": "Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering",
+          "year": 2021,
+          "cited_by_count": 2836,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7373,
+          "cocited_by": 7,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Directly studies retrieval-augmented generation for QA, a knowledge‑intensive NLP task",
+          "is_golden": false
+        },
+        {
+          "title": "Demonstrate-Search-Predict: Composing retrieval and language models for knowledge-intensive NLP",
+          "year": 2022,
+          "cited_by_count": 496,
+          "reasons": [
+            "relevant",
+            "cited_by_top"
+          ],
+          "similarity": 0.7373,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Introduces DSP framework for RAG in knowledge-intensive NLP.",
+          "is_golden": false
+        },
+        {
+          "title": "Improving language models by retrieving from trillions of tokens",
+          "year": 2022,
+          "cited_by_count": 2099,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7279,
+          "cocited_by": 6,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Describes RETRO retrieval-augmented model improving knowledge-intensive NLP performance.",
+          "is_golden": false
+        }
+      ]
+    },
+    {
+      "topic_id": "llm-tool-use",
+      "run": 1,
+      "error": null,
+      "recall": 0.5,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 0.5,
+      "recall_recent": null,
+      "precision": 0.8333333333333334,
+      "recent_precision": 0.8,
+      "expansion_precision": 0.8888888888888888,
+      "grounding": null,
+      "recent_median_citations": 712.0,
+      "future_dated": 0,
+      "latency_s": 50.92,
+      "openalex_requests": 17,
+      "query": "relevance: Foundations and core methods for tool use in large language model agents | Practical applications and use cases of tool-augmented large language model agents | Challenges, limitations, and future research directions for tool use in large language model agents | core: Foundations and core methods for tool use in large language model agents | Practical applications and use cases of tool-augmented large language model agents | Challenges, limitations, and future research directions for tool use in large language model agents",
+      "recent_window": "2025+ (field_pace)",
+      "missed": [
+        "ReAct: Synergizing Reasoning and Acting in Language Models"
+      ],
+      "dropped_in_rerank": [],
+      "dropped_in_selection": [
+        "ReAct: Synergizing Reasoning and Acting in Language Models"
+      ],
+      "found_by_expansion": [
+        "Toolformer: Language Models Can Teach Themselves to Use Tools",
+        "ReAct: Synergizing Reasoning and Acting in Language Models"
+      ],
+      "found_by_europepmc": [],
+      "europepmc": "skipped (not a biomedical topic); skipped (not a biomedical topic); skipped (not a biomedical topic)",
+      "papers": [
+        {
+          "title": "Agentic Tool Use in Large Language Models",
+          "year": 2026,
+          "cited_by_count": 14,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7632,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Surveys paradigms of tool use in LLM agents",
+          "is_golden": false
+        },
+        {
+          "title": "Agentic AI: From Large Language Models to Autonomous Tool-Using Agents",
+          "year": 2026,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7494,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Survey of autonomous LLM agents that incorporate tool use.",
+          "is_golden": false
+        },
+        {
+          "title": "Joint Optimization of Tool Creation and Use for Large Language Model Agents",
+          "year": 2026,
+          "cited_by_count": 4,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.748,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Focuses on joint training of tool creation and usage in LLM agents.",
+          "is_golden": false
+        },
+        {
+          "title": "AppAgent: Multimodal Agents as Smartphone Users",
+          "year": 2025,
+          "cited_by_count": 664,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7195,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Introduces agents that operate smartphone apps as tools.",
+          "is_golden": false
+        },
+        {
+          "title": "Agentic Retrieval-Augmented Generation: A Survey on Agentic RAG",
+          "year": 2025,
+          "cited_by_count": 712,
+          "reasons": [
+            "recent",
+            "highly_cited"
+          ],
+          "similarity": 0.717,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Survey of retrieval-augmented generation, a tool-using LLM approach.",
+          "is_golden": false
+        },
+        {
+          "title": "The Berkeley Function Calling Leaderboard (BFCL): From Tool Use to Agentic Evaluation of Large Language Models",
+          "year": 2025,
+          "cited_by_count": 889,
+          "reasons": [
+            "relevant",
+            "recent",
+            "highly_cited"
+          ],
+          "similarity": 0.7088,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Benchmarks function calling, core tool-use evaluation for LLM agents",
+          "is_golden": false
+        },
+        {
+          "title": "AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation",
+          "year": 2023,
+          "cited_by_count": 4540,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.7058,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Framework for multi-agent LLMs with tool integration",
+          "is_golden": false
+        },
+        {
+          "title": "Augmenting large language models with chemistry tools",
+          "year": 2024,
+          "cited_by_count": 2464,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.6722,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Shows LLM augmented with external chemistry tools",
+          "is_golden": false
+        },
+        {
+          "title": "Gorilla: Large Language Model Connected with Massive APIs",
+          "year": 2024,
+          "cited_by_count": 2212,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.6954,
+          "cocited_by": 9,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Introduces LLM system focused on extensive API/tool integration",
+          "is_golden": false
+        },
+        {
+          "title": "Large Language Models as Tool Makers",
+          "year": 2024,
+          "cited_by_count": 449,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7333,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Introduces LLMs creating and using their own tools",
+          "is_golden": false
+        },
+        {
+          "title": "Toolformer: Language Models Can Teach Themselves to Use Tools",
+          "year": 2023,
+          "cited_by_count": 8420,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7297,
+          "cocited_by": 10,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Directly studies LMs learning to use external tools",
+          "is_golden": true
+        },
+        {
+          "title": "A survey on large language model based autonomous agents",
+          "year": 2024,
+          "cited_by_count": 5714,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7297,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Surveys autonomous LLM agents, core to tool‑use research",
+          "is_golden": false
+        },
+        {
+          "title": "LLM-Based Agents for Tool Learning: A Survey",
+          "year": 2025,
+          "cited_by_count": 174,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7515,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Survey of LLM agents focused on tool learning.",
+          "is_golden": false
+        },
+        {
+          "title": "LLM Agents Making Agent Tools",
+          "year": 2025,
+          "cited_by_count": 115,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7347,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Focuses on agents generating specialized tools for tasks",
+          "is_golden": false
+        },
+        {
+          "title": "Creating an LLM-based AI-agent: A high-level methodology towards enhancing LLMs with APIs",
+          "year": 2024,
+          "cited_by_count": 6,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7283,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Methodology for enhancing LLM agents via API/tool integration",
+          "is_golden": false
+        },
+        {
+          "title": "Agentic Large Language Models, a Survey",
+          "year": 2025,
+          "cited_by_count": 342,
+          "reasons": [
+            "recent",
+            "highly_cited"
+          ],
+          "similarity": 0.7327,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Reviews agentic LLMs, includes action/interaction (tools)",
+          "is_golden": false
+        },
+        {
+          "title": "Corrective Retrieval Augmented Generation",
+          "year": 2026,
+          "cited_by_count": 783,
+          "reasons": [
+            "recent",
+            "highly_cited"
+          ],
+          "similarity": 0.7091,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Centers on retrieval augmentation, not tool-use mechanisms",
+          "is_golden": false
+        },
+        {
+          "title": "A-Mem: Agentic Memory for LLM Agents",
+          "year": 2025,
+          "cited_by_count": 1764,
+          "reasons": [
+            "relevant",
+            "highly_cited"
+          ],
+          "similarity": 0.6992,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Proposes memory for LLM agents, unrelated to tool use",
+          "is_golden": false
+        },
+        {
+          "title": "Tool Learning with Foundation Models",
+          "year": 2024,
+          "cited_by_count": 780,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7269,
+          "cocited_by": 6,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Direct review of tool learning with foundation models.",
+          "is_golden": false
+        },
+        {
+          "title": "ToolLLM: Facilitating Large Language Models to Master 16000+ Real-world APIs",
+          "year": 2024,
+          "cited_by_count": 2821,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7261,
+          "cocited_by": 7,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Directly addresses LLM tool-use via APIs",
+          "is_golden": false
+        },
+        {
+          "title": "Failure Recovery in Tool-Using Large Language Model Agents: A Structured Review of Detection, Correction, and State Consistency",
+          "year": 2026,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7401,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Reviews detection, correction, and consistency for tool-using LLM agents.",
+          "is_golden": false
+        },
+        {
+          "title": "Improving Factuality and Reasoning in Language Models through Multiagent Debate",
+          "year": 2024,
+          "cited_by_count": 2983,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.665,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Deals with multi‑agent debate, unrelated to tool use",
+          "is_golden": false
+        },
+        {
+          "title": "AgentBench: Evaluating LLMs as Agents",
+          "year": 2024,
+          "cited_by_count": 3084,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7232,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Benchmarks LLM agents, covering tool-use capabilities",
+          "is_golden": false
+        },
+        {
+          "title": "Voyager: An Open-Ended Embodied Agent with Large Language Models",
+          "year": 2024,
+          "cited_by_count": 4328,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.6823,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Focuses on exploration and skill acquisition, not tool use",
+          "is_golden": false
+        }
+      ]
+    },
+    {
+      "topic_id": "llm-reasoning",
+      "run": 1,
+      "error": null,
+      "recall": 1.0,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 1.0,
+      "recall_recent": 1.0,
+      "precision": 0.625,
+      "recent_precision": 0.6666666666666666,
+      "expansion_precision": 0.5454545454545454,
+      "grounding": null,
+      "recent_median_citations": 1702.0,
+      "future_dated": 0,
+      "latency_s": 52.01,
+      "openalex_requests": 18,
+      "query": "relevance: Foundational reinforcement learning techniques for enhancing reasoning in large language models since 2024 | Recent advances in RL-based reasoning architectures for large language models since 2024 | Evaluation metrics and limitations of RL-enhanced reasoning in large language models since 2024 | core: Foundational reinforcement learning techniques for enhancing reasoning in large language models since 2024 | Recent advances in RL-based reasoning architectures for large language models since 2024 | Evaluation metrics and limitations of RL-enhanced reasoning in large language models since 2024",
+      "recent_window": "2024+ (user)",
+      "missed": [],
+      "dropped_in_rerank": [],
+      "dropped_in_selection": [],
+      "found_by_expansion": [
+        "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models"
+      ],
+      "found_by_europepmc": [],
+      "europepmc": "skipped (not a biomedical topic); skipped (not a biomedical topic); skipped (not a biomedical topic)",
+      "papers": [
+        {
+          "title": "Large Language Models Reasoning and Reinforcement Learning",
+          "year": 2023,
+          "cited_by_count": 1,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.8029,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Published before 2024, outside temporal scope",
+          "is_golden": false
+        },
+        {
+          "title": "Reinforcement Learning With Large Language Models for Long-Horizon Reasoning",
+          "year": 2025,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.77,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Direct RL method for long-horizon reasoning in LLMs",
+          "is_golden": false
+        },
+        {
+          "title": "Training Large Language Models for Reasoning through Reverse Curriculum Reinforcement Learning",
+          "year": 2024,
+          "cited_by_count": 117,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7682,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Directly applies RL to improve LLM reasoning, 2024",
+          "is_golden": false
+        },
+        {
+          "title": "DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning",
+          "year": 2025,
+          "cited_by_count": 19574,
+          "reasons": [
+            "recent",
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7637,
+          "cocited_by": 9,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Direct RL method to boost LLM reasoning",
+          "is_golden": true
+        },
+        {
+          "title": "Kimi k1.5: Scaling Reinforcement Learning with LLMs",
+          "year": 2025,
+          "cited_by_count": 1702,
+          "reasons": [
+            "recent",
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7594,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Discusses RL scaling but not specific reasoning improvements.",
+          "is_golden": false
+        },
+        {
+          "title": "DAPO: An Open-Source LLM Reinforcement Learning System at Scale",
+          "year": 2025,
+          "cited_by_count": 4201,
+          "reasons": [
+            "recent",
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7536,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "RL system aimed at eliciting complex reasoning in LLMs.",
+          "is_golden": false
+        },
+        {
+          "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+          "year": 2023,
+          "cited_by_count": 14636,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.7103,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Reasoning/acting synergy without reinforcement learning",
+          "is_golden": false
+        },
+        {
+          "title": "Direct Preference Optimization: Your Language Model is Secretly a Reward Model",
+          "year": 2023,
+          "cited_by_count": 12914,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7225,
+          "cocited_by": 7,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Pre‑2024 RLHF work, not reasoning centric",
+          "is_golden": false
+        },
+        {
+          "title": "Qwen2.5 Technical Report",
+          "year": 2024,
+          "cited_by_count": 12438,
+          "reasons": [
+            "recent",
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.6791,
+          "cocited_by": 6,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Qwen2.5 report; no RL methods for reasoning.",
+          "is_golden": false
+        },
+        {
+          "title": "Understanding R1-Zero-Like Training: A Critical Perspective",
+          "year": 2025,
+          "cited_by_count": 1796,
+          "reasons": [
+            "recent",
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7534,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Analyzes RL at scale enhancing LLM reasoning.",
+          "is_golden": false
+        },
+        {
+          "title": "Process Reinforcement through Implicit Rewards",
+          "year": 2026,
+          "cited_by_count": 701,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7378,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Addresses RL methods for enhancing LLM reasoning with dense process rewards",
+          "is_golden": false
+        },
+        {
+          "title": "Back to Basics: Revisiting REINFORCE-Style Optimization for Learning from Human Feedback in LLMs",
+          "year": 2024,
+          "cited_by_count": 1147,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7304,
+          "cocited_by": 7,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Examines REINFORCE RL for LLMs, directly relevant to RL improvements.",
+          "is_golden": false
+        },
+        {
+          "title": "A Survey of Reinforcement Learning for Large Reasoning Models",
+          "year": 2025,
+          "cited_by_count": 280,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.8039,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Survey of recent RL advances for reasoning in LLMs",
+          "is_golden": false
+        },
+        {
+          "title": "Toward large reasoning models: A survey of reinforced reasoning with large language models",
+          "year": 2025,
+          "cited_by_count": 663,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7937,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Survey of RL methods for LLM reasoning, directly matches question.",
+          "is_golden": false
+        },
+        {
+          "title": "Refining Reasoning Chains through Self Correcting Reinforcement Learning Architectures for Mitigating Logical Hallucinations in Large Language Models",
+          "year": 2026,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7818,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "RL architecture to correct logical hallucinations in LLM reasoning",
+          "is_golden": false
+        },
+        {
+          "title": "Reasoning Language Models: A Blueprint",
+          "year": 2025,
+          "cited_by_count": 118,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7967,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Blueprint discusses RL as core component for reasoning LLMs",
+          "is_golden": false
+        },
+        {
+          "title": "LMM-R1: Empowering 3B LMMs with Strong Reasoning Abilities Through Two-Stage Rule-Based RL",
+          "year": 2025,
+          "cited_by_count": 318,
+          "reasons": [
+            "recent",
+            "highly_cited"
+          ],
+          "similarity": 0.7737,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Focuses on multimodal models, not pure LLMs",
+          "is_golden": false
+        },
+        {
+          "title": "Revolutionizing Reinforcement Learning Framework for Diffusion Large Language Models",
+          "year": 2026,
+          "cited_by_count": 123,
+          "reasons": [
+            "relevant",
+            "recent"
+          ],
+          "similarity": 0.754,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "RL framework for diffusion LLMs improves reasoning tasks",
+          "is_golden": false
+        },
+        {
+          "title": "Search-R1: Training LLMs to Reason and Leverage Search Engines with Reinforcement Learning",
+          "year": 2025,
+          "cited_by_count": 1968,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7654,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "RL trains LLMs to reason using search tools",
+          "is_golden": false
+        },
+        {
+          "title": "Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?",
+          "year": 2025,
+          "cited_by_count": 1240,
+          "reasons": [
+            "relevant",
+            "recent",
+            "highly_cited"
+          ],
+          "similarity": 0.7796,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Examines RL impact on LLM reasoning capacity.",
+          "is_golden": false
+        },
+        {
+          "title": "Reinforced MLLM: A Survey on RL-Based Reasoning in Multimodal Large Language Models",
+          "year": 2025,
+          "cited_by_count": 74,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7528,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Survey of RL reasoning methods for multimodal LLMs",
+          "is_golden": false
+        },
+        {
+          "title": "Reflexion: language agents with verbal reinforcement learning",
+          "year": 2023,
+          "cited_by_count": 10228,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.6963,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Pre‑2024 verbal RL for agents, not reasoning",
+          "is_golden": false
+        },
+        {
+          "title": "Chain-Of-Thought Prompting Elicits Reasoning in Large Language Models",
+          "year": 2022,
+          "cited_by_count": 40465,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7125,
+          "cocited_by": 7,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Chain-of-thought prompting; no RL component",
+          "is_golden": true
+        },
+        {
+          "title": "DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models",
+          "year": 2024,
+          "cited_by_count": 13329,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7085,
+          "cocited_by": 11,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Focuses on math pretraining, no RL component",
+          "is_golden": false
+        }
+      ]
+    },
+    {
+      "topic_id": "transformers",
+      "run": 1,
+      "error": null,
+      "recall": 0.5,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 0.5,
+      "recall_foundational": 0.5,
+      "recall_recent": null,
+      "precision": 0.71875,
+      "recent_precision": 0.25,
+      "expansion_precision": 0.7142857142857143,
+      "grounding": null,
+      "recent_median_citations": 865.5,
+      "future_dated": 0,
+      "latency_s": 44.54,
+      "openalex_requests": 15,
+      "query": "relevance: Self-attention mechanism in transformer architecture: foundational principles and landmark studies | Multi-head attention performance trade-offs and optimization techniques in transformer models | Attention mechanism applications across NLP, vision, and multimodal transformer systems | core: Self-attention mechanism in transformer architecture: foundational principles and landmark studies | Multi-head attention performance trade-offs and optimization techniques in transformer models | Attention mechanism applications across NLP, vision, and multimodal transformer systems",
+      "recent_window": "2024+ (field_pace)",
+      "missed": [
+        "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding"
+      ],
+      "dropped_in_rerank": [
+        "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding"
+      ],
+      "dropped_in_selection": [],
+      "found_by_expansion": [
+        "Attention Is All You Need",
+        "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding"
+      ],
+      "found_by_europepmc": [],
+      "europepmc": "skipped (not a biomedical topic); skipped (not a biomedical topic); skipped (not a biomedical topic)",
+      "papers": [
+        {
+          "title": "From Balustrades to Pierre Vinken: Looking for Syntax in Transformer Self-Attentions",
+          "year": 2019,
+          "cited_by_count": 57,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7117,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Analyzes syntactic info in transformer self-attention heads.",
+          "is_golden": false
+        },
+        {
+          "title": "Efficient memristor accelerator for transformer self-attention functionality",
+          "year": 2024,
+          "cited_by_count": 23,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7037,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Proposes hardware accelerator specifically for transformer self-attention.",
+          "is_golden": false
+        },
+        {
+          "title": "In-Memory Transformer Self-Attention Mechanism Using Passive Memristor Crossbar",
+          "year": 2024,
+          "cited_by_count": 5,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.6995,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Focuses on transformer self-attention implementation and optimization",
+          "is_golden": false
+        },
+        {
+          "title": "TransUNet: Rethinking the U-Net architecture design for medical image segmentation through the lens of transformers",
+          "year": 2024,
+          "cited_by_count": 1967,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.6921,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Studies self‑attention integration of transformers within U‑Net for medical segmentation.",
+          "is_golden": false
+        },
+        {
+          "title": "xLSTM: Extended Long Short-Term Memory",
+          "year": 2024,
+          "cited_by_count": 1267,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.6898,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Focuses on LSTM extension, not transformer attention.",
+          "is_golden": false
+        },
+        {
+          "title": "Vision Transformers Need Registers",
+          "year": 2024,
+          "cited_by_count": 1427,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.6685,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Focuses on token registers, not core attention mechanisms.",
+          "is_golden": false
+        },
+        {
+          "title": "Swin Transformer: Hierarchical Vision Transformer using Shifted Windows",
+          "year": 2021,
+          "cited_by_count": 50397,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.6654,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Introduces hierarchical transformer with windowed self‑attention",
+          "is_golden": false
+        },
+        {
+          "title": "Informer: Beyond Efficient Transformer for Long Sequence Time-Series Forecasting",
+          "year": 2021,
+          "cited_by_count": 12847,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.6873,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Proposes efficient transformer attention for long sequence forecasting.",
+          "is_golden": false
+        },
+        {
+          "title": "TransUNet: Transformers Make Strong Encoders for Medical Image Segmentation",
+          "year": 2021,
+          "cited_by_count": 10463,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.6642,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Introduces transformer encoder with attention for medical image segmentation.",
+          "is_golden": false
+        },
+        {
+          "title": "Attention Is All You Need",
+          "year": 2017,
+          "cited_by_count": 128317,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7033,
+          "cocited_by": 6,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Foundational paper introducing attention-only transformer architecture.",
+          "is_golden": true
+        },
+        {
+          "title": "A Survey on Vision Transformer",
+          "year": 2022,
+          "cited_by_count": 5867,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.72,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Comprehensive review of vision transformers and their self‑attention.",
+          "is_golden": false
+        },
+        {
+          "title": "Choose a Transformer: Fourier or Galerkin",
+          "year": 2021,
+          "cited_by_count": 485,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.7129,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Applies and improves self-attention for operator learning.",
+          "is_golden": false
+        },
+        {
+          "title": "Research on the Optimization of Transformer Model Based on Multi-head Attention Mechanism in Neural Machine Translation",
+          "year": 2025,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7421,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Optimizes transformer via multi-head attention in NMT.",
+          "is_golden": false
+        },
+        {
+          "title": "On the Optimization and Generalization of Multi-head Attention",
+          "year": 2024,
+          "cited_by_count": 74,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7286,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Studies optimization and generalization of multi-head attention.",
+          "is_golden": false
+        },
+        {
+          "title": "Hardware Accelerator for Multi-Head Attention and Position-Wise Feed-Forward in the Transformer",
+          "year": 2020,
+          "cited_by_count": 202,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7155,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Designs hardware accelerator for multi-head attention.",
+          "is_golden": false
+        },
+        {
+          "title": "Insights into DeepSeek-V3: Scaling Challenges and Reflections on Hardware for AI Architectures",
+          "year": 2025,
+          "cited_by_count": 146,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7133,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Discusses hardware scaling of LLMs, not attention details.",
+          "is_golden": false
+        },
+        {
+          "title": "Mamba in Speech: Towards an Alternative to Self-Attention",
+          "year": 2025,
+          "cited_by_count": 177,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.6929,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Evaluates alternative to self-attention, directly comparing mechanisms.",
+          "is_golden": false
+        },
+        {
+          "title": "RankMixer: Scaling Up Ranking Models in Industrial Recommenders",
+          "year": 2025,
+          "cited_by_count": 136,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.6714,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Addresses ranking model scaling, unrelated to attention mechanisms.",
+          "is_golden": false
+        },
+        {
+          "title": "DeepSeek-V3 Technical Report",
+          "year": 2024,
+          "cited_by_count": 10073,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.677,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Introduces Multi-head Latent Attention in large language model.",
+          "is_golden": false
+        },
+        {
+          "title": "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints",
+          "year": 2023,
+          "cited_by_count": 2493,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7477,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Introduces and trains new transformer attention variants (MQA, GQA).",
+          "is_golden": false
+        },
+        {
+          "title": "Analyzing Multi-Head Self-Attention: Specialized Heads Do the Heavy Lifting, the Rest Can Be Pruned",
+          "year": 2019,
+          "cited_by_count": 2183,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.7522,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Analyzes importance and pruning of multi-head self-attention.",
+          "is_golden": false
+        },
+        {
+          "title": "Fast Transformer Decoding: One Write-Head is All You Need",
+          "year": 2019,
+          "cited_by_count": 1090,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7581,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Proposes faster decoding via multi-query attention variant.",
+          "is_golden": false
+        },
+        {
+          "title": "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers",
+          "year": 2023,
+          "cited_by_count": 3435,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.691,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Addresses quantization, not attention mechanisms.",
+          "is_golden": false
+        },
+        {
+          "title": "Are Sixteen Heads Really Better than One?",
+          "year": 2019,
+          "cited_by_count": 1601,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.7728,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Evaluates effectiveness of multiple attention heads.",
+          "is_golden": false
+        },
+        {
+          "title": "Multimodal Transformer for Unaligned Multimodal Language Sequences",
+          "year": 2019,
+          "cited_by_count": 3631,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.734,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Applies transformer attention to multimodal sequence modeling.",
+          "is_golden": false
+        },
+        {
+          "title": "Factorized Multimodal Transformer for Multimodal Sequential Learning",
+          "year": 2019,
+          "cited_by_count": 59,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7315,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Introduces transformer attention for multimodal sequential learning.",
+          "is_golden": false
+        },
+        {
+          "title": "Multimodal Puzzle Solving Using Vision Transformers and Attention Mechanism",
+          "year": 2026,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7266,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Uses vision transformers and attention for puzzle solving.",
+          "is_golden": false
+        },
+        {
+          "title": "SparseVLM: Visual Token Sparsification for Efficient Vision-Language Model Inference",
+          "year": 2025,
+          "cited_by_count": 644,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.6708,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Optimizes token sparsity, not core attention design.",
+          "is_golden": false
+        },
+        {
+          "title": "A Survey on the Memory Mechanism of Large Language Model-based Agents",
+          "year": 2025,
+          "cited_by_count": 1087,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.662,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Surveys memory mechanisms, unrelated to attention.",
+          "is_golden": false
+        },
+        {
+          "title": "Graph Attention Networks",
+          "year": 2017,
+          "cited_by_count": 24845,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.6726,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Graph attention networks, not transformer attention mechanisms",
+          "is_golden": false
+        },
+        {
+          "title": "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale",
+          "year": 2020,
+          "cited_by_count": 72135,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7014,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Vision Transformer applying self‑attention to image patches.",
+          "is_golden": false
+        },
+        {
+          "title": "Aligning Books and Movies: Towards Story-Like Visual Explanations by Watching Movies and Reading Books",
+          "year": 2015,
+          "cited_by_count": 3479,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.6806,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Focuses on cross-modal alignment, not transformer attention.",
+          "is_golden": false
+        }
+      ]
+    },
+    {
+      "topic_id": "diffusion",
+      "run": 1,
+      "error": null,
+      "recall": 1.0,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 1.0,
+      "recall_recent": null,
+      "precision": 0.8,
+      "recent_precision": 0.5,
+      "expansion_precision": 0.7777777777777778,
+      "grounding": null,
+      "recent_median_citations": 1431.0,
+      "future_dated": 0,
+      "latency_s": 26.28,
+      "openalex_requests": 13,
+      "query": "relevance: Foundations and landmark diffusion models for image generation | Recent advances and state-of-the-art diffusion models for high-resolution image generation | Applications and evaluation metrics of diffusion models in image generation tasks | core: Foundations and landmark diffusion models for image generation | Recent advances and state-of-the-art diffusion models for high-resolution image generation | Applications and evaluation metrics of diffusion models in image generation tasks",
+      "recent_window": "2025+ (field_pace)",
+      "missed": [],
+      "dropped_in_rerank": [],
+      "dropped_in_selection": [],
+      "found_by_expansion": [],
+      "found_by_europepmc": [],
+      "europepmc": "skipped (not a biomedical topic); skipped (not a biomedical topic); skipped (not a biomedical topic)",
+      "papers": [
+        {
+          "title": "Diffusion-based network for unsupervised landmark detection",
+          "year": 2024,
+          "cited_by_count": 10,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7665,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Focuses on landmark detection, not image generation",
+          "is_golden": false
+        },
+        {
+          "title": "A landmarks-assisted diffusion model with heatmap-guided denoising loss for high-fidelity and controllable facial image generation",
+          "year": 2025,
+          "cited_by_count": 6,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7511,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Diffusion model for controllable facial image generation",
+          "is_golden": false
+        },
+        {
+          "title": "Few-shot Image Generation with Diffusion Models",
+          "year": 2022,
+          "cited_by_count": 48,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.727,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Applies diffusion models to few-shot image generation",
+          "is_golden": false
+        },
+        {
+          "title": "DPM-Solver++: Fast Solver for Guided Sampling of Diffusion Probabilistic Models",
+          "year": 2025,
+          "cited_by_count": 1310,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7151,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Improves sampling for diffusion models in image synthesis",
+          "is_golden": false
+        },
+        {
+          "title": "Large Language Diffusion Models",
+          "year": 2025,
+          "cited_by_count": 1552,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.6942,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Focuses on language, not image generation.",
+          "is_golden": false
+        },
+        {
+          "title": "Show-o: One Single Transformer to Unify Multimodal Understanding and Generation",
+          "year": 2025,
+          "cited_by_count": 961,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.6861,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Includes diffusion-based text-to-image generation component",
+          "is_golden": false
+        },
+        {
+          "title": "High-Resolution Image Synthesis with Latent Diffusion Models",
+          "year": 2022,
+          "cited_by_count": 38284,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.736,
+          "cocited_by": 10,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Latent diffusion models for high‑resolution image synthesis.",
+          "is_golden": true
+        },
+        {
+          "title": "Denoising Diffusion Probabilistic Models",
+          "year": 2020,
+          "cited_by_count": 21000,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.684,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Applies diffusion to genomic data, not images.",
+          "is_golden": true
+        },
+        {
+          "title": "Denoising Diffusion Implicit Models",
+          "year": 2021,
+          "cited_by_count": 15011,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7401,
+          "cocited_by": 7,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Foundational diffusion method for image generation",
+          "is_golden": false
+        },
+        {
+          "title": "Classifier-Free Diffusion Guidance",
+          "year": 2022,
+          "cited_by_count": 9056,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.731,
+          "cocited_by": 6,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Introduces guidance method for conditional diffusion image generation",
+          "is_golden": false
+        },
+        {
+          "title": "Scalable Diffusion Models with Transformers",
+          "year": 2023,
+          "cited_by_count": 10311,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7292,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Explores diffusion models for image synthesis using transformers",
+          "is_golden": false
+        },
+        {
+          "title": "GPS as a Control Signal for Image Generation",
+          "year": 2025,
+          "cited_by_count": 13,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7186,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Uses diffusion model conditioned on GPS for image generation",
+          "is_golden": false
+        },
+        {
+          "title": "Advancements in diffusion models for high-resolution image and short form video generation",
+          "year": 2024,
+          "cited_by_count": 1,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7871,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Review of diffusion models for high-res image generation",
+          "is_golden": false
+        },
+        {
+          "title": "High-Resolution Image Generation Using Artificial Intelligence and Diffusion Modelling",
+          "year": 2024,
+          "cited_by_count": 1,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7541,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Discusses diffusion-based super-resolution, a form of image generation",
+          "is_golden": false
+        },
+        {
+          "title": "HRDiT: Training-Free High-Resolution Image Generation with Off-the-Shelf Diffusion Transformer Models",
+          "year": 2026,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7441,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Training-free high-res image generation with diffusion transformers",
+          "is_golden": false
+        },
+        {
+          "title": "CogVideoX: Text-to-Video Diffusion Models with An Expert Transformer",
+          "year": 2025,
+          "cited_by_count": 2905,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7041,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Focuses on video generation, not image generation.",
+          "is_golden": false
+        },
+        {
+          "title": "Score-Based Generative Modeling through Stochastic Differential Equations",
+          "year": 2020,
+          "cited_by_count": 8364,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.6833,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Foundational SDE method underlying diffusion image generators.",
+          "is_golden": false
+        },
+        {
+          "title": "Cascaded Diffusion Models for High Fidelity Image Generation",
+          "year": 2021,
+          "cited_by_count": 1616,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7515,
+          "cocited_by": 6,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Focuses on cascaded diffusion models for high‑fidelity image synthesis.",
+          "is_golden": false
+        },
+        {
+          "title": "Diffusion Models Beat GANs on Image Synthesis",
+          "year": 2021,
+          "cited_by_count": 6339,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7469,
+          "cocited_by": 6,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Demonstrates diffusion models outperform GANs in image synthesis.",
+          "is_golden": false
+        },
+        {
+          "title": "A Comprehensive Evaluation of Diffusion Models for Text-to-Image Generation Using Deep Generative Architecture",
+          "year": 2026,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7707,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Evaluates diffusion models for text-to-image generation",
+          "is_golden": false
+        },
+        {
+          "title": "Generation and Evaluation of Medical Images Based on Diffusion Models",
+          "year": 2024,
+          "cited_by_count": 7,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7649,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Generates synthetic medical images using diffusion models",
+          "is_golden": false
+        },
+        {
+          "title": "A Survey of Text-to-Image Generation: From GANs to Diffusion Models, Datasets, Evaluation Metrics and Key Challenges",
+          "year": 2026,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7643,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Survey covering diffusion models for text-to-image generation",
+          "is_golden": false
+        },
+        {
+          "title": "Scaling Rectified Flow Transformers for High-Resolution Image Synthesis",
+          "year": 2024,
+          "cited_by_count": 5913,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.716,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Primarily about rectified flow, not diffusion models for image generation",
+          "is_golden": false
+        },
+        {
+          "title": "Image2Text2Image: A Novel Framework for Label-Free Evaluation of Image-to-Text Generation with Text-to-Image Diffusion Models",
+          "year": 2025,
+          "cited_by_count": 25,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7481,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Evaluates image generation using text-to-image diffusion models",
+          "is_golden": false
+        },
+        {
+          "title": "Diffusion Beats Autoregressive: An Evaluation of Compositional Generation in Text-to-Image Models",
+          "year": 2024,
+          "cited_by_count": 6,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7382,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Compares diffusion and autoregressive methods for text-to-image generation",
+          "is_golden": false
+        }
+      ]
+    },
+    {
+      "topic_id": "gnn-drug-discovery",
+      "run": 1,
+      "error": null,
+      "recall": 1.0,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 1.0,
+      "recall_recent": null,
+      "precision": 0.6818181818181818,
+      "recent_precision": 0.25,
+      "expansion_precision": 0.7,
+      "grounding": null,
+      "recent_median_citations": 688.0,
+      "future_dated": 0,
+      "latency_s": 44.35,
+      "openalex_requests": 18,
+      "query": "relevance: Graph neural network architectures for molecular property prediction | Applications of graph neural networks in drug discovery pipelines | Challenges and limitations of graph neural networks for drug discovery | core: Graph neural network architectures for molecular property prediction | Applications of graph neural networks in drug discovery pipelines | Challenges and limitations of graph neural networks for drug discovery",
+      "recent_window": "2024+ (field_pace)",
+      "missed": [],
+      "dropped_in_rerank": [],
+      "dropped_in_selection": [],
+      "found_by_expansion": [],
+      "found_by_europepmc": [
+        "Analyzing Learned Molecular Representations for Property Prediction"
+      ],
+      "europepmc": "ok (25 papers); ok (25 papers); ok (25 papers)",
+      "papers": [
+        {
+          "title": "Graph Neural Networks for the Prediction of Molecular Structure–Property Relationships",
+          "year": 2023,
+          "cited_by_count": 46,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.8034,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Focuses on GNNs predicting molecular structure–property relationships.",
+          "is_golden": false
+        },
+        {
+          "title": "Graph Neural Network Architecture Search for Molecular Property Prediction",
+          "year": 2020,
+          "cited_by_count": 60,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.8026,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Focuses on GNN architecture for molecular property prediction.",
+          "is_golden": false
+        },
+        {
+          "title": "A compact review of molecular property prediction with graph neural networks",
+          "year": 2020,
+          "cited_by_count": 706,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7981,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Review specifically on GNN for molecular property prediction",
+          "is_golden": false
+        },
+        {
+          "title": "Graph neural networks",
+          "year": 2024,
+          "cited_by_count": 694,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7399,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "General GNN overview; lacks specific focus on molecular prediction or drug discovery.",
+          "is_golden": false
+        },
+        {
+          "title": "A review of graph neural networks: concepts, architectures, techniques, challenges, datasets, applications, and future directions",
+          "year": 2024,
+          "cited_by_count": 877,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7294,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Broad GNN review offers essential background for molecular applications.",
+          "is_golden": false
+        },
+        {
+          "title": "A Comprehensive Review of Deep Learning: Architectures, Recent Advances, and Applications",
+          "year": 2024,
+          "cited_by_count": 582,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.6823,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Broad DL review, not specific to GNNs for molecular prediction",
+          "is_golden": false
+        },
+        {
+          "title": "Semi-Supervised Classification with Graph Convolutional Networks",
+          "year": 2016,
+          "cited_by_count": 45631,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.6991,
+          "cocited_by": 6,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Seminal GCN paper provides core methodology for molecular property prediction.",
+          "is_golden": false
+        },
+        {
+          "title": "Graph Attention Networks",
+          "year": 2017,
+          "cited_by_count": 24845,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7121,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "GAT architecture widely used for molecular property prediction in drug discovery.",
+          "is_golden": false
+        },
+        {
+          "title": "A Comprehensive Survey on Graph Neural Networks",
+          "year": 2020,
+          "cited_by_count": 16040,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7069,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "General GNN survey, lacks focus on molecular property prediction.",
+          "is_golden": false
+        },
+        {
+          "title": "Analyzing Learned Molecular Representations for Property Prediction",
+          "year": 2019,
+          "cited_by_count": 2623,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7808,
+          "cocited_by": 9,
+          "europepmc_only": true,
+          "relevant": true,
+          "judge_reason": "Directly compares GNNs and fingerprint methods for molecular property prediction.",
+          "is_golden": true
+        },
+        {
+          "title": "Convolutional Networks on Graphs for Learning Molecular Fingerprints",
+          "year": 2015,
+          "cited_by_count": 2436,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7668,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Graph convolutional network for learning molecular fingerprints, directly relevant",
+          "is_golden": false
+        },
+        {
+          "title": "Neural Message Passing for Quantum Chemistry",
+          "year": 2017,
+          "cited_by_count": 11613,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7635,
+          "cocited_by": 11,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Introduces message‑passing GNN for quantum chemistry property prediction",
+          "is_golden": true
+        },
+        {
+          "title": "Graph Neural Networks for Drug Discovery: An Integrated Decision Support Pipeline",
+          "year": 2023,
+          "cited_by_count": 5,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.8128,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Presents GNN-based decision pipeline targeting drug discovery property prediction.",
+          "is_golden": false
+        },
+        {
+          "title": "Graph neural networks driven acceleration in drug discovery",
+          "year": 2025,
+          "cited_by_count": 45,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.8073,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Broad overview of GNNs accelerating drug discovery, includes property prediction.",
+          "is_golden": false
+        },
+        {
+          "title": "Revolutionizing Drug Discovery with Graph Neural Networks for Enhanced Interaction Prediction",
+          "year": 2025,
+          "cited_by_count": 1,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.8,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Centers on interaction prediction rather than molecular property prediction.",
+          "is_golden": false
+        },
+        {
+          "title": "GraphGPT: Graph Instruction Tuning for Large Language Models",
+          "year": 2024,
+          "cited_by_count": 682,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.6825,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Discusses GNNs for LLM instruction tuning, not molecular property prediction.",
+          "is_golden": false
+        },
+        {
+          "title": "Molecular graph convolutions: moving beyond fingerprints",
+          "year": 2016,
+          "cited_by_count": 1975,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7596,
+          "cocited_by": 3,
+          "europepmc_only": true,
+          "relevant": true,
+          "judge_reason": "Early work applying graph convolutions to molecular property prediction.",
+          "is_golden": false
+        },
+        {
+          "title": "Graph neural networks: A review of methods and applications",
+          "year": 2020,
+          "cited_by_count": 9334,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7549,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Broad GNN review without specific focus on molecular property prediction.",
+          "is_golden": false
+        },
+        {
+          "title": "The rise of deep learning in drug discovery",
+          "year": 2018,
+          "cited_by_count": 2229,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7391,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Broad deep learning overview, no focus on GNNs or property prediction.",
+          "is_golden": false
+        },
+        {
+          "title": "A Survey of Graph Neural Networks for Drug Discovery: Recent Developments and Challenges",
+          "year": 2025,
+          "cited_by_count": 6,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7928,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Survey explicitly covers GNN methods for molecular property prediction.",
+          "is_golden": false
+        },
+        {
+          "title": "Graph Neural Networks in Modern AI-Aided Drug Discovery",
+          "year": 2025,
+          "cited_by_count": 144,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7805,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Review of GNN applications, includes molecular property prediction in drug discovery.",
+          "is_golden": false
+        },
+        {
+          "title": "The Graph Neural Network Model",
+          "year": 2008,
+          "cited_by_count": 12939,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.6928,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Foundational GNN model applicable to molecular graphs.",
+          "is_golden": false
+        }
+      ]
+    },
+    {
+      "topic_id": "protein-structure",
+      "run": 1,
+      "error": null,
+      "recall": 1.0,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 1.0,
+      "recall_recent": 1.0,
+      "precision": 0.6923076923076923,
+      "recent_precision": 0.8333333333333334,
+      "expansion_precision": 0.9,
+      "grounding": null,
+      "recent_median_citations": 721.0,
+      "future_dated": 0,
+      "latency_s": 54.63,
+      "openalex_requests": 20,
+      "query": "relevance: Deep learning methods for protein structure prediction: foundations and landmark studies | Recent deep learning architectures and training strategies for protein structure prediction | Applications of deep learning protein structure predictions in drug discovery and protein engineering | core: Deep learning methods for protein structure prediction: foundations and landmark studies | Recent deep learning architectures and training strategies for protein structure prediction | Applications of deep learning protein structure predictions in drug discovery and protein engineering",
+      "recent_window": "2024+ (field_pace)",
+      "missed": [],
+      "dropped_in_rerank": [],
+      "dropped_in_selection": [],
+      "found_by_expansion": [],
+      "found_by_europepmc": [],
+      "europepmc": "ok (25 papers); ok (25 papers); ok (25 papers)",
+      "papers": [
+        {
+          "title": "Emerging frontiers in protein structure prediction following the AlphaFold revolution",
+          "year": 2025,
+          "cited_by_count": 40,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7587,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Discusses deep‑learning advances post‑AlphaFold.",
+          "is_golden": false
+        },
+        {
+          "title": "Advancements in protein structure prediction: A comparative overview of AlphaFold and its derivatives",
+          "year": 2025,
+          "cited_by_count": 47,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7569,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Direct comparative overview of AlphaFold and derivatives.",
+          "is_golden": false
+        },
+        {
+          "title": "Protein structure prediction beyond AlphaFold",
+          "year": 2019,
+          "cited_by_count": 91,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7459,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Explores methods extending AlphaFold for structure prediction.",
+          "is_golden": false
+        },
+        {
+          "title": "OpenFold: retraining AlphaFold2 yields new insights into its learning mechanisms and capacity for generalization",
+          "year": 2024,
+          "cited_by_count": 627,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7329,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Retraining AlphaFold2, directly addresses deep learning protein structure prediction.",
+          "is_golden": false
+        },
+        {
+          "title": "Generalized biomolecular modeling and design with RoseTTAFold All-Atom",
+          "year": 2024,
+          "cited_by_count": 1314,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7298,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "RoseTTAFold All-Atom extends deep learning protein prediction to complexes",
+          "is_golden": false
+        },
+        {
+          "title": "Accurate structure prediction of biomolecular interactions with AlphaFold 3",
+          "year": 2024,
+          "cited_by_count": 19883,
+          "reasons": [
+            "recent",
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.714,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Presents AlphaFold 3 for predicting protein complexes via deep learning",
+          "is_golden": true
+        },
+        {
+          "title": "Highly accurate protein structure prediction with AlphaFold",
+          "year": 2021,
+          "cited_by_count": 51706,
+          "reasons": [
+            "relevant",
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7274,
+          "cocited_by": 9,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Introduces AlphaFold deep‑learning method for protein structure prediction",
+          "is_golden": true
+        },
+        {
+          "title": "Dictionary of protein secondary structure: Pattern recognition of hydrogen‐bonded and geometrical features",
+          "year": 1983,
+          "cited_by_count": 16702,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.6742,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Pattern recognition of secondary structure, pre‑deep learning, not prediction-focused.",
+          "is_golden": false
+        },
+        {
+          "title": "ColabFold: making protein folding accessible to all",
+          "year": 2022,
+          "cited_by_count": 9965,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.6779,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Presents ColabFold, a fast deep learning tool for protein folding.",
+          "is_golden": false
+        },
+        {
+          "title": "Improved protein structure prediction using potentials from deep learning",
+          "year": 2020,
+          "cited_by_count": 4049,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7645,
+          "cocited_by": 8,
+          "europepmc_only": true,
+          "relevant": true,
+          "judge_reason": "Proposes deep‑learning potentials improving protein structure prediction",
+          "is_golden": false
+        },
+        {
+          "title": "Accurate De Novo Prediction of Protein Contact Map by Ultra-Deep Learning Model",
+          "year": 2017,
+          "cited_by_count": 1012,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.755,
+          "cocited_by": 7,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Presents ultra-deep learning model for protein contact map prediction.",
+          "is_golden": false
+        },
+        {
+          "title": "Improved protein structure prediction using predicted interresidue orientations",
+          "year": 2020,
+          "cited_by_count": 1525,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7497,
+          "cocited_by": 5,
+          "europepmc_only": true,
+          "relevant": true,
+          "judge_reason": "Deep residual network improves DL-based structure prediction",
+          "is_golden": false
+        },
+        {
+          "title": "Contrastive Representation Learning for 3D Protein Structures",
+          "year": 2022,
+          "cited_by_count": 78,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7573,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Focuses on representation learning, not predicting structures.",
+          "is_golden": false
+        },
+        {
+          "title": "Masked inverse folding with sequence transfer for protein representation learning",
+          "year": 2022,
+          "cited_by_count": 157,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.751,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Studies inverse folding; predicts sequence, not structure.",
+          "is_golden": false
+        },
+        {
+          "title": "Transformer-based deep learning for predicting protein properties in the life sciences",
+          "year": 2023,
+          "cited_by_count": 231,
+          "reasons": [
+            "relevant",
+            "highly_cited"
+          ],
+          "similarity": 0.746,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Predicts protein properties, not 3D structures.",
+          "is_golden": false
+        },
+        {
+          "title": "Protein structure generation via folding diffusion",
+          "year": 2024,
+          "cited_by_count": 346,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7443,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Diffusion generative model for protein backbones, deep learning-based structure generation.",
+          "is_golden": false
+        },
+        {
+          "title": "A Comprehensive Review of Deep Learning: Architectures, Recent Advances, and Applications",
+          "year": 2024,
+          "cited_by_count": 582,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7377,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Broad DL review; protein folding only a small part.",
+          "is_golden": false
+        },
+        {
+          "title": "The Phyre2 web portal for protein modeling, prediction and analysis",
+          "year": 2015,
+          "cited_by_count": 10695,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.6638,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Phyre2 homology modeling, not deep learning",
+          "is_golden": false
+        },
+        {
+          "title": "Accurate prediction of protein structures and interactions using a three-track neural network",
+          "year": 2021,
+          "cited_by_count": 6267,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7569,
+          "cocited_by": 6,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Introduces three‑track neural network for protein structure and interaction prediction",
+          "is_golden": false
+        },
+        {
+          "title": "Evolutionary-scale prediction of atomic-level protein structure with a language model",
+          "year": 2023,
+          "cited_by_count": 7670,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7372,
+          "cocited_by": 6,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Large language model directly predicts atomic‑level protein structures",
+          "is_golden": false
+        },
+        {
+          "title": "Unified rational protein engineering with sequence-based deep representation learning",
+          "year": 2019,
+          "cited_by_count": 1315,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.725,
+          "cocited_by": 6,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Protein engineering via sequence learning; no structure prediction.",
+          "is_golden": false
+        },
+        {
+          "title": "AI-Driven Protein Structure Prediction: A Review of Deep Learning Methods for Protein Folding and Drug Design",
+          "year": 2024,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7633,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Review of deep learning methods for structure prediction.",
+          "is_golden": false
+        },
+        {
+          "title": "Artificial intelligence-aided protein engineering: from topological data analysis to deep protein language models",
+          "year": 2023,
+          "cited_by_count": 95,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7496,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "AI for protein engineering; structure prediction absent.",
+          "is_golden": false
+        },
+        {
+          "title": "Transformers in protein informatics: A survey of structure prediction, function annotation, interactions, and drug discovery",
+          "year": 2026,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7464,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Survey includes structure prediction among many topics.",
+          "is_golden": false
+        },
+        {
+          "title": "Boltz-1 Democratizing Biomolecular Interaction Modeling",
+          "year": 2024,
+          "cited_by_count": 815,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7107,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Introduces model achieving AlphaFold3-level structure prediction.",
+          "is_golden": false
+        },
+        {
+          "title": "De novo design of protein structure and function with RFdiffusion",
+          "year": 2023,
+          "cited_by_count": 3517,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.729,
+          "cocited_by": 7,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "deep diffusion model for de novo protein structure design",
+          "is_golden": false
+        }
+      ]
+    },
+    {
+      "topic_id": "crispr",
+      "run": 1,
+      "error": null,
+      "recall": 0.6666666666666666,
+      "candidate_recall": 0.6666666666666666,
+      "shortlist_recall": 0.6666666666666666,
+      "recall_foundational": 1.0,
+      "recall_recent": 0.0,
+      "precision": 1.0,
+      "recent_precision": 1.0,
+      "expansion_precision": 1.0,
+      "grounding": null,
+      "recent_median_citations": 234.0,
+      "future_dated": 0,
+      "latency_s": 48.4,
+      "openalex_requests": 17,
+      "query": "relevance: CRISPR-Cas9 genome editing mechanisms and landmark studies in mammalian cells | CRISPR-Cas9 genome editing applications in disease modeling and therapy | CRISPR-Cas9 genome editing off-target effects and mitigation strategies | core: CRISPR-Cas9 genome editing mechanisms and landmark studies in mammalian cells | CRISPR-Cas9 genome editing applications in disease modeling and therapy | CRISPR-Cas9 genome editing off-target effects and mitigation strategies",
+      "recent_window": "2024+ (field_pace)",
+      "missed": [
+        "Search-and-replace genome editing without double-strand breaks or donor DNA"
+      ],
+      "dropped_in_rerank": [],
+      "dropped_in_selection": [],
+      "found_by_expansion": [],
+      "found_by_europepmc": [],
+      "europepmc": "ok (25 papers); ok (25 papers); ok (25 papers)",
+      "papers": [
+        {
+          "title": "CRISPR/Cas9 for genome editing: progress, implications and challenges",
+          "year": 2014,
+          "cited_by_count": 832,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7576,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Comprehensive review of CRISPR/Cas9 editing progress and challenges.",
+          "is_golden": false
+        },
+        {
+          "title": "CRISPR/Cas9 in Genome Editing and Beyond",
+          "year": 2016,
+          "cited_by_count": 1369,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7436,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Comprehensive review of CRISPR-Cas9 editing methods",
+          "is_golden": false
+        },
+        {
+          "title": "Advances in therapeutic CRISPR/Cas9 genome editing",
+          "year": 2015,
+          "cited_by_count": 314,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7368,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Reviews therapeutic advances of CRISPR/Cas9 editing",
+          "is_golden": false
+        },
+        {
+          "title": "A Programmable Dual-RNA–Guided DNA Endonuclease in Adaptive Bacterial Immunity",
+          "year": 2012,
+          "cited_by_count": 20204,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.6942,
+          "cocited_by": 13,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Foundational study of Cas9 endonuclease mechanism.",
+          "is_golden": true
+        },
+        {
+          "title": "Multiplex Genome Engineering Using CRISPR/Cas Systems",
+          "year": 2013,
+          "cited_by_count": 17170,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7304,
+          "cocited_by": 11,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Introduces multiplex CRISPR/Cas9 genome engineering",
+          "is_golden": true
+        },
+        {
+          "title": "Genome engineering using the CRISPR-Cas9 system",
+          "year": 2013,
+          "cited_by_count": 12659,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.7299,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Foundational overview of CRISPR-Cas9 genome engineering",
+          "is_golden": false
+        },
+        {
+          "title": "The new frontier of genome engineering with CRISPR-Cas9",
+          "year": 2014,
+          "cited_by_count": 8649,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7485,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Review of CRISPR-Cas9 advances in genome engineering",
+          "is_golden": false
+        },
+        {
+          "title": "Development and Applications of CRISPR-Cas9 for Genome Engineering",
+          "year": 2014,
+          "cited_by_count": 6678,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7462,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Survey of CRISPR-Cas9 development and applications",
+          "is_golden": false
+        },
+        {
+          "title": "CRISPR-Cas systems for editing, regulating and targeting genomes",
+          "year": 2014,
+          "cited_by_count": 3784,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.732,
+          "cocited_by": 4,
+          "europepmc_only": true,
+          "relevant": true,
+          "judge_reason": "Broad overview of CRISPR-Cas systems for genome editing and regulation.",
+          "is_golden": false
+        },
+        {
+          "title": "RNA-programmed genome editing in human cells",
+          "year": 2013,
+          "cited_by_count": 2436,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7181,
+          "cocited_by": 8,
+          "europepmc_only": true,
+          "relevant": true,
+          "judge_reason": "Demonstrates Cas9 RNA‑guided editing in human cells.",
+          "is_golden": false
+        },
+        {
+          "title": "RNA-Guided Human Genome Engineering via Cas9",
+          "year": 2013,
+          "cited_by_count": 10339,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.714,
+          "cocited_by": 11,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Seminal paper on human genome editing with Cas9.",
+          "is_golden": false
+        },
+        {
+          "title": "RNA-guided editing of bacterial genomes using CRISPR-Cas systems",
+          "year": 2013,
+          "cited_by_count": 2746,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.6866,
+          "cocited_by": 7,
+          "europepmc_only": true,
+          "relevant": true,
+          "judge_reason": "Shows CRISPR‑Cas9 editing in bacterial genomes.",
+          "is_golden": false
+        },
+        {
+          "title": "Application and perspective of CRISPR/Cas9 genome editing technology in human diseases modeling and gene therapy",
+          "year": 2024,
+          "cited_by_count": 75,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7909,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Focuses on CRISPR/Cas9 for disease modeling and therapy",
+          "is_golden": false
+        },
+        {
+          "title": "CRISPR/Cas9‐mediated genome editing: From basic research to translational medicine",
+          "year": 2020,
+          "cited_by_count": 154,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.772,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Discusses CRISPR/Cas9 from research to therapeutic applications.",
+          "is_golden": false
+        },
+        {
+          "title": "CRISPR-Cas9-mediated homology-directed repair for precise gene editing",
+          "year": 2024,
+          "cited_by_count": 236,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7242,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Reviews HDR‑based precise CRISPR‑Cas9 editing.",
+          "is_golden": false
+        },
+        {
+          "title": "CRISPR-Based Gene Therapies: From Preclinical to Clinical Treatments",
+          "year": 2024,
+          "cited_by_count": 154,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7214,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Covers CRISPR gene therapy development and clinical translation.",
+          "is_golden": false
+        },
+        {
+          "title": "Principles of CRISPR-Cas9 technology: Advancements in genome editing and emerging trends in drug delivery",
+          "year": 2024,
+          "cited_by_count": 234,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7114,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Overview of CRISPR-Cas9 advancements and drug delivery, relevant.",
+          "is_golden": false
+        },
+        {
+          "title": "Genome editing with Cas9 in adult mice corrects a disease mutation and phenotype",
+          "year": 2014,
+          "cited_by_count": 1054,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7311,
+          "cocited_by": 8,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Reports in vivo Cas9 editing correcting disease in mice.",
+          "is_golden": false
+        },
+        {
+          "title": "How to Mitigate CRISPR-Cas9 Off-Target Effects: Evaluation of Current Detection, Prediction, and Mitigation Strategies",
+          "year": 2026,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7931,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Evaluates strategies to reduce CRISPR‑Cas9 off‑target effects.",
+          "is_golden": false
+        },
+        {
+          "title": "Off-target effects in CRISPR/Cas9 gene editing",
+          "year": 2023,
+          "cited_by_count": 812,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7892,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Analyzes off‑target concerns in CRISPR/Cas9 editing.",
+          "is_golden": false
+        },
+        {
+          "title": "Off-target Effects in CRISPR/Cas9-mediated Genome Engineering",
+          "year": 2015,
+          "cited_by_count": 1494,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7885,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Reviews mechanisms and impact of off‑target activity.",
+          "is_golden": false
+        },
+        {
+          "title": "High-frequency off-target mutagenesis induced by CRISPR-Cas nucleases in human cells",
+          "year": 2013,
+          "cited_by_count": 3731,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7579,
+          "cocited_by": 10,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Describes high off‑target mutagenesis rates in human cells.",
+          "is_golden": false
+        },
+        {
+          "title": "Analysis of off-target effects of CRISPR/Cas-derived RNA-guided endonucleases and nickases",
+          "year": 2013,
+          "cited_by_count": 1545,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.756,
+          "cocited_by": 8,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Analyzes off‑target effects of CRISPR/Cas9, directly relevant to genome editing.",
+          "is_golden": false
+        },
+        {
+          "title": "High-throughput profiling of off-target DNA cleavage reveals RNA-programmed Cas9 nuclease specificity",
+          "year": 2013,
+          "cited_by_count": 1671,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7405,
+          "cocited_by": 8,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Profiles off‑target DNA cleavage of Cas9, directly relevant.",
+          "is_golden": false
+        },
+        {
+          "title": "A high-fidelity Cas9 mutant delivered as a ribonucleoprotein complex enables efficient gene editing in human hematopoietic stem and progenitor cells",
+          "year": 2018,
+          "cited_by_count": 873,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7055,
+          "cocited_by": 4,
+          "europepmc_only": true,
+          "relevant": true,
+          "judge_reason": "Describes high‑fidelity Cas9 mutant for efficient editing, directly relevant.",
+          "is_golden": false
+        }
+      ]
+    },
+    {
+      "topic_id": "immunotherapy-biomarkers",
+      "run": 1,
+      "error": null,
+      "recall": 1.0,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 1.0,
+      "recall_recent": null,
+      "precision": 0.7777777777777778,
+      "recent_precision": 0.0,
+      "expansion_precision": 0.7142857142857143,
+      "grounding": null,
+      "recent_median_citations": 1002.0,
+      "future_dated": 0,
+      "latency_s": 55.14,
+      "openalex_requests": 19,
+      "query": "relevance: Biomarkers predicting response to immune checkpoint inhibitors: foundational concepts and landmark studies | Clinical validation of predictive biomarkers for immune checkpoint inhibitor response | Recent advances in multi-omics and imaging biomarkers for immune checkpoint inhibitor response | core: Biomarkers predicting response to immune checkpoint inhibitors: foundational concepts and landmark studies | Clinical validation of predictive biomarkers for immune checkpoint inhibitor response | Recent advances in multi-omics and imaging biomarkers for immune checkpoint inhibitor response",
+      "recent_window": "2024+ (field_pace)",
+      "missed": [],
+      "dropped_in_rerank": [],
+      "dropped_in_selection": [],
+      "found_by_expansion": [],
+      "found_by_europepmc": [
+        "Tumor mutational load predicts survival after immunotherapy across multiple cancer types"
+      ],
+      "europepmc": "ok (25 papers); ok (25 papers); ok (25 papers)",
+      "papers": [
+        {
+          "title": "Evolving Dynamic Biomarkers for Prediction of Immune Responses to Checkpoint Inhibitors in Cancer",
+          "year": 2021,
+          "cited_by_count": 10,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.762,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Reviews emerging biomarkers predicting ICI efficacy.",
+          "is_golden": false
+        },
+        {
+          "title": "Potential non-invasive biomarkers in tumor immune checkpoint inhibitor therapy: response and prognosis prediction",
+          "year": 2023,
+          "cited_by_count": 28,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7363,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Focuses on predictive non‑invasive biomarkers for ICI response.",
+          "is_golden": false
+        },
+        {
+          "title": "Prediction performance comparison of biomarkers for response to immune checkpoint inhibitors in advanced non‐small cell lung cancer",
+          "year": 2024,
+          "cited_by_count": 8,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7205,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Compares predictive biomarkers for ICI response in NSCLC.",
+          "is_golden": false
+        },
+        {
+          "title": "Regulatory mechanisms of PD-1/PD-L1 in cancers",
+          "year": 2024,
+          "cited_by_count": 1002,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.6698,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Discusses PD-1/PD-L1 regulation, not predictive biomarkers.",
+          "is_golden": false
+        },
+        {
+          "title": "The blockade of immune checkpoints in cancer immunotherapy",
+          "year": 2012,
+          "cited_by_count": 15387,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7024,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "General checkpoint blockade overview, no biomarker discussion",
+          "is_golden": false
+        },
+        {
+          "title": "PD-1 Blockade in Tumors with Mismatch-Repair Deficiency",
+          "year": 2015,
+          "cited_by_count": 10393,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.6815,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Mismatch‑repair deficiency examined as response biomarker to PD‑1 blockade",
+          "is_golden": false
+        },
+        {
+          "title": "Mutational landscape determines sensitivity to PD-1 blockade in non–small cell lung cancer",
+          "year": 2015,
+          "cited_by_count": 8636,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.6996,
+          "cocited_by": 7,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Mutation burden predicts PD-1 inhibitor response",
+          "is_golden": true
+        },
+        {
+          "title": "Mismatch repair deficiency predicts response of solid tumors to PD-1 blockade",
+          "year": 2017,
+          "cited_by_count": 7321,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7052,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Mismatch repair deficiency identified as response biomarker",
+          "is_golden": false
+        },
+        {
+          "title": "PD-1 blockade induces responses by inhibiting adaptive immune resistance",
+          "year": 2014,
+          "cited_by_count": 7258,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7038,
+          "cocited_by": 7,
+          "europepmc_only": true,
+          "relevant": false,
+          "judge_reason": "Mechanistic study, not predictive biomarker focus",
+          "is_golden": false
+        },
+        {
+          "title": "Genetic Basis for Clinical Response to CTLA-4 Blockade in Melanoma",
+          "year": 2014,
+          "cited_by_count": 4569,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.6897,
+          "cocited_by": 6,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Identifies genetic predictors of CTLA-4 inhibitor response",
+          "is_golden": false
+        },
+        {
+          "title": "Gut microbiome modulates response to anti–PD-1 immunotherapy in melanoma patients",
+          "year": 2017,
+          "cited_by_count": 5253,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.6794,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Microbiome composition linked to anti‑PD‑1 response, a potential biomarker.",
+          "is_golden": false
+        },
+        {
+          "title": "The evolving landscape of biomarkers for checkpoint inhibitor immunotherapy",
+          "year": 2019,
+          "cited_by_count": 2571,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.7797,
+          "cocited_by": null,
+          "europepmc_only": true,
+          "relevant": true,
+          "judge_reason": "Reviews current biomarkers for checkpoint inhibitors.",
+          "is_golden": false
+        },
+        {
+          "title": "Predictive biomarkers of response to immune checkpoint inhibitors.",
+          "year": 2020,
+          "cited_by_count": 9,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.8027,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Focuses on biomarkers predicting response to checkpoint inhibitors",
+          "is_golden": false
+        },
+        {
+          "title": "Biomarkers for Predicting Response to Immunotherapy with Immune Checkpoint Inhibitors in Cancer Patients",
+          "year": 2019,
+          "cited_by_count": 312,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7854,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Examines biomarkers predicting response to immune checkpoint inhibitors",
+          "is_golden": false
+        },
+        {
+          "title": "Identification and Utilization of Biomarkers to Predict Response to Immune Checkpoint Inhibitors",
+          "year": 2020,
+          "cited_by_count": 55,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.78,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Discusses identification of biomarkers for checkpoint therapy response",
+          "is_golden": false
+        },
+        {
+          "title": "Nivolumab versus Docetaxel in Advanced Nonsquamous Non–Small-Cell Lung Cancer",
+          "year": 2015,
+          "cited_by_count": 10053,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.674,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Efficacy trial, no biomarker analysis",
+          "is_golden": false
+        },
+        {
+          "title": "Tumor mutational load predicts survival after immunotherapy across multiple cancer types",
+          "year": 2019,
+          "cited_by_count": 4511,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.753,
+          "cocited_by": 4,
+          "europepmc_only": true,
+          "relevant": true,
+          "judge_reason": "Shows tumor mutational load predicts immunotherapy outcomes.",
+          "is_golden": true
+        },
+        {
+          "title": "Predictive correlates of response to the anti-PD-L1 antibody MPDL3280A in cancer patients",
+          "year": 2014,
+          "cited_by_count": 5613,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7518,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Reports predictive correlates for anti‑PD‑L1 therapy.",
+          "is_golden": false
+        },
+        {
+          "title": "Artificial intelligence–enabled multi-omics biomarkers for immune checkpoint blockade: mechanisms, predictive modeling, and clinical translation",
+          "year": 2026,
+          "cited_by_count": 29,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.8046,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "AI‑driven multi‑omics biomarkers for ICI response prediction.",
+          "is_golden": false
+        },
+        {
+          "title": "Artificial Intelligence–Enabled Multi-Omics for Predicting Immune Checkpoint Inhibitor Response and Resistance",
+          "year": 2026,
+          "cited_by_count": 14,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7881,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Multi‑omics AI approach to predict ICI response and resistance.",
+          "is_golden": false
+        },
+        {
+          "title": "Artificial intelligence for predicting immune checkpoint inhibitor outcomes through multi-omics integration",
+          "year": 2026,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7865,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Integrates multi‑omics via AI to forecast ICI outcomes.",
+          "is_golden": false
+        },
+        {
+          "title": "Cancer immunotherapy using checkpoint blockade",
+          "year": 2018,
+          "cited_by_count": 7427,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.6905,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "General ICI therapy review, lacks focus on predictive biomarkers.",
+          "is_golden": false
+        },
+        {
+          "title": "Genomic and Transcriptomic Features of Response to Anti-PD-1 Therapy in Metastatic Melanoma",
+          "year": 2016,
+          "cited_by_count": 3542,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.6962,
+          "cocited_by": 6,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Genomic/transcriptomic correlates of anti‑PD‑1 response identified.",
+          "is_golden": false
+        },
+        {
+          "title": "Guidelines for the Evaluation of Immune Therapy Activity in Solid Tumors: Immune-Related Response Criteria",
+          "year": 2009,
+          "cited_by_count": 3375,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.6927,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Focuses on response criteria, not predictive biomarkers",
+          "is_golden": false
+        },
+        {
+          "title": "IFN-γ–related mRNA profile predicts clinical response to PD-1 blockade",
+          "year": 2017,
+          "cited_by_count": 4343,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.6888,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "IFN‑γ mRNA profile as biomarker for PD‑1 blockade response",
+          "is_golden": false
+        },
+        {
+          "title": "Gut microbiome influences efficacy of PD-1–based immunotherapy against epithelial tumors",
+          "year": 2017,
+          "cited_by_count": 6214,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.6669,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Gut microbiome shown to affect PD‑1 therapy efficacy, biomarker relevance.",
+          "is_golden": false
+        },
+        {
+          "title": "Biomarkers for Clinical Benefit of Immune Checkpoint Inhibitor Treatment—A Review From the Melanoma Perspective and Beyond",
+          "year": 2018,
+          "cited_by_count": 238,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7471,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Comprehensive review of ICI response biomarkers across cancers.",
+          "is_golden": false
+        }
+      ]
+    },
+    {
+      "topic_id": "mrna-vaccines",
+      "run": 1,
+      "error": null,
+      "recall": 1.0,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 1.0,
+      "recall_recent": null,
+      "precision": 0.967741935483871,
+      "recent_precision": 1.0,
+      "expansion_precision": 1.0,
+      "grounding": null,
+      "recent_median_citations": 276.5,
+      "future_dated": 0,
+      "latency_s": 58.08,
+      "openalex_requests": 20,
+      "query": "relevance: mRNA vaccine development foundations and landmark studies in immunology | mRNA vaccine clinical efficacy outcomes and comparative effectiveness | mRNA vaccine manufacturing processes and lipid nanoparticle delivery technologies | core: mRNA vaccine development foundations and landmark studies in immunology | mRNA vaccine clinical efficacy outcomes and comparative effectiveness | mRNA vaccine manufacturing processes and lipid nanoparticle delivery technologies",
+      "recent_window": "2024+ (field_pace)",
+      "missed": [],
+      "dropped_in_rerank": [],
+      "dropped_in_selection": [],
+      "found_by_expansion": [],
+      "found_by_europepmc": [],
+      "europepmc": "ok (25 papers); ok (25 papers); ok (25 papers)",
+      "papers": [
+        {
+          "title": "Nonreplicating synthetic mRNA vaccines: A journey through the European (Journal of Immunology) history",
+          "year": 2023,
+          "cited_by_count": 7,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7837,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Historical overview of synthetic nonreplicating mRNA vaccine development.",
+          "is_golden": false
+        },
+        {
+          "title": "mRNA Vaccines: Immunology and Present and Future Potential",
+          "year": 2024,
+          "cited_by_count": 2,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7647,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Broad review of mRNA vaccine immunology and future potential.",
+          "is_golden": false
+        },
+        {
+          "title": "Review for \"Non‐replicating synthetic mRNA vaccines: A journey through the European (Journal of Immunology) history\"",
+          "year": 2023,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7596,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Review of nonreplicating synthetic mRNA vaccine history.",
+          "is_golden": false
+        },
+        {
+          "title": "mRNA vaccines for infectious diseases — advances, challenges and opportunities",
+          "year": 2024,
+          "cited_by_count": 279,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7219,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Directly discusses mRNA vaccine advances, challenges, and efficacy for infectious diseases.",
+          "is_golden": false
+        },
+        {
+          "title": "mRNA-based therapeutics: looking beyond COVID-19 vaccines",
+          "year": 2024,
+          "cited_by_count": 343,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7103,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Discusses broader therapeutic potential of mRNA vaccines.",
+          "is_golden": false
+        },
+        {
+          "title": "Cancer mRNA vaccines: clinical advances and future opportunities",
+          "year": 2024,
+          "cited_by_count": 291,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7013,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Covers clinical progress and efficacy of mRNA vaccines in cancer therapy.",
+          "is_golden": false
+        },
+        {
+          "title": "mRNA vaccines — a new era in vaccinology",
+          "year": 2018,
+          "cited_by_count": 5382,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7371,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Overview of mRNA vaccine development and impact.",
+          "is_golden": true
+        },
+        {
+          "title": "Lipid nanoparticles for mRNA delivery",
+          "year": 2021,
+          "cited_by_count": 4801,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.6619,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Reviews LNP delivery systems, key for mRNA vaccine efficacy",
+          "is_golden": false
+        },
+        {
+          "title": "A guide to cancer immunotherapy: from T cell basic science to clinical practice",
+          "year": 2020,
+          "cited_by_count": 4776,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.673,
+          "cocited_by": null,
+          "europepmc_only": true,
+          "relevant": false,
+          "judge_reason": "Focuses on cancer T‑cell therapy, not mRNA vaccines.",
+          "is_golden": false
+        },
+        {
+          "title": "Characterization of a messenger RNA polynucleotide vaccine vector.",
+          "year": 1995,
+          "cited_by_count": 424,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7124,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Describes early mRNA vaccine vector design and expression.",
+          "is_golden": false
+        },
+        {
+          "title": "Induction of virus‐specific cytotoxic T lymphocytes in vivo by liposome‐entrapped mRNA",
+          "year": 1993,
+          "cited_by_count": 546,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7072,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Early study of mRNA‑liposome vaccination inducing CTLs.",
+          "is_golden": false
+        },
+        {
+          "title": "Nonviral delivery of self-amplifying RNA vaccines",
+          "year": 2012,
+          "cited_by_count": 744,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7001,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Discusses nonviral delivery of self‑amplifying RNA vaccines.",
+          "is_golden": false
+        },
+        {
+          "title": "Comparative Effectiveness of BNT162b2 and mRNA-1273 Vaccines in U.S. Veterans",
+          "year": 2021,
+          "cited_by_count": 279,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7368,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Real‑world comparative effectiveness of two mRNA COVID‑19 vaccines.",
+          "is_golden": false
+        },
+        {
+          "title": "A Comprehensive Review of mRNA Vaccines",
+          "year": 2023,
+          "cited_by_count": 542,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7141,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Comprehensive review covering mRNA vaccine efficacy and development.",
+          "is_golden": false
+        },
+        {
+          "title": "mRNA vaccines in disease prevention and treatment",
+          "year": 2023,
+          "cited_by_count": 298,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7105,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Review of mRNA vaccines for disease prevention and treatment.",
+          "is_golden": false
+        },
+        {
+          "title": "Progress and prospects of mRNA-based drugs in pre-clinical and clinical applications",
+          "year": 2024,
+          "cited_by_count": 274,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.6693,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Overview of pre‑clinical and clinical progress of mRNA drugs.",
+          "is_golden": false
+        },
+        {
+          "title": "Safety and Efficacy of the BNT162b2 mRNA Covid-19 Vaccine",
+          "year": 2020,
+          "cited_by_count": 16281,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7087,
+          "cocited_by": 14,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Clinical trial assessing BNT162b2 efficacy and safety.",
+          "is_golden": true
+        },
+        {
+          "title": "Efficacy and Safety of the mRNA-1273 SARS-CoV-2 Vaccine",
+          "year": 2020,
+          "cited_by_count": 11367,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7148,
+          "cocited_by": 9,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Phase 3 trial reporting mRNA-1273 efficacy and safety.",
+          "is_golden": false
+        },
+        {
+          "title": "BNT162b2 mRNA Covid-19 Vaccine in a Nationwide Mass Vaccination Setting",
+          "year": 2021,
+          "cited_by_count": 2699,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.698,
+          "cocited_by": 6,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Nationwide effectiveness assessment of BNT162b2 mRNA vaccine.",
+          "is_golden": false
+        },
+        {
+          "title": "mRNA vaccines against H10N8 and H7N9 influenza viruses of pandemic potential are immunogenic and well tolerated in healthy adults in phase 1 randomized clinical trials",
+          "year": 2019,
+          "cited_by_count": 485,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.6942,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Phase 1 trial shows safety and efficacy of mRNA influenza vaccines",
+          "is_golden": false
+        },
+        {
+          "title": "An mRNA Vaccine against SARS-CoV-2 — Preliminary Report",
+          "year": 2020,
+          "cited_by_count": 3432,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.6912,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Preliminary phase 1 results of mRNA-1273 efficacy.",
+          "is_golden": false
+        },
+        {
+          "title": "Impact and effectiveness of mRNA BNT162b2 vaccine against SARS-CoV-2 infections and COVID-19 cases, hospitalisations, and deaths following a nationwide vaccination campaign in Israel: an observational study using national surveillance data",
+          "year": 2021,
+          "cited_by_count": 1745,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.6767,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Observational study of BNT162b2 impact on infection and outcomes.",
+          "is_golden": false
+        },
+        {
+          "title": "Opportunities and Challenges in the Delivery of mRNA-Based Vaccines",
+          "year": 2020,
+          "cited_by_count": 653,
+          "reasons": [
+            "relevant",
+            "cited_by_top"
+          ],
+          "similarity": 0.6758,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Discusses delivery challenges, key for vaccine development.",
+          "is_golden": false
+        },
+        {
+          "title": "Lipid Nanoparticle Delivery in COVID-19 mRNA Vaccines: Immune Mechanisms, Manufacturing Processes, and Future Perspectives",
+          "year": 2026,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7947,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Covers immune mechanisms and manufacturing, linking efficacy and development.",
+          "is_golden": false
+        },
+        {
+          "title": "LIPID NANOPARTICLES AS CARRIERS FOR MRNA VACCINES: COMPOSITION, STABILITY AND MANUFACTURING",
+          "year": 2024,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7933,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Reviews LNP composition and manufacturing, essential for vaccine development.",
+          "is_golden": false
+        },
+        {
+          "title": "Lipid Nanoparticles as Delivery Systems for RNA-Based Vaccines",
+          "year": 2021,
+          "cited_by_count": 273,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7789,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Analyzes LNP delivery systems, pertinent to vaccine development.",
+          "is_golden": false
+        },
+        {
+          "title": "Revolutionizing immunization: a comprehensive review of mRNA vaccine technology and applications",
+          "year": 2025,
+          "cited_by_count": 173,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7606,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Broad review of mRNA vaccine technology and applications.",
+          "is_golden": false
+        },
+        {
+          "title": "Machine learning-driven optimization of mRNA-lipid nanoparticle vaccine quality with XGBoost/Bayesian method and ensemble model approaches",
+          "year": 2024,
+          "cited_by_count": 131,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7307,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Applies ML to optimize LNP production, advancing vaccine development.",
+          "is_golden": false
+        },
+        {
+          "title": "mRNA vaccines manufacturing: Challenges and bottlenecks",
+          "year": 2021,
+          "cited_by_count": 618,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7789,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Identifies manufacturing bottlenecks, directly affecting vaccine development.",
+          "is_golden": false
+        },
+        {
+          "title": "mRNA-lipid nanoparticle COVID-19 vaccines: Structure and stability",
+          "year": 2021,
+          "cited_by_count": 1752,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7622,
+          "cocited_by": 4,
+          "europepmc_only": true,
+          "relevant": true,
+          "judge_reason": "Examines structure/stability, influencing efficacy and development.",
+          "is_golden": false
+        },
+        {
+          "title": "Optimization of Lipid Nanoparticles for Intramuscular Administration of mRNA Vaccines",
+          "year": 2019,
+          "cited_by_count": 994,
+          "reasons": [
+            "relevant",
+            "cited_by_top"
+          ],
+          "similarity": 0.7544,
+          "cocited_by": 6,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Optimizes LNPs for intramuscular mRNA vaccination, development relevance",
+          "is_golden": false
+        }
+      ]
+    },
+    {
+      "topic_id": "perovskite-solar",
+      "run": 1,
+      "error": null,
+      "recall": 1.0,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 1.0,
+      "recall_recent": null,
+      "precision": 0.95,
+      "recent_precision": 0.8,
+      "expansion_precision": 1.0,
+      "grounding": null,
+      "recent_median_citations": 1395.0,
+      "future_dated": 0,
+      "latency_s": 9.48,
+      "openalex_requests": 10,
+      "query": "relevance: Perovskite solar cell efficiency fundamentals and landmark studies | Recent strategies for enhancing perovskite solar cell efficiency | core: Perovskite solar cell efficiency fundamentals and landmark studies | Recent strategies for enhancing perovskite solar cell efficiency",
+      "recent_window": "2023+ (field_pace)",
+      "missed": [],
+      "dropped_in_rerank": [],
+      "dropped_in_selection": [],
+      "found_by_expansion": [],
+      "found_by_europepmc": [],
+      "europepmc": "skipped (not a biomedical topic); skipped (not a biomedical topic)",
+      "papers": [
+        {
+          "title": "Perovskite Solar Cells: Progress and Advancements",
+          "year": 2016,
+          "cited_by_count": 216,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7411,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Reviews efficiency progress in perovskite cells.",
+          "is_golden": false
+        },
+        {
+          "title": "Metal Oxides as Efficient Charge Transporters in Perovskite Solar Cells",
+          "year": 2017,
+          "cited_by_count": 192,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7249,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Discusses metal oxides improving charge transport and cell efficiency.",
+          "is_golden": false
+        },
+        {
+          "title": "Recent Advances of Inverted Perovskite Solar Cells",
+          "year": 2024,
+          "cited_by_count": 148,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7245,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Reviews materials that boost efficiency of inverted PSCs.",
+          "is_golden": false
+        },
+        {
+          "title": "Improved charge extraction in inverted perovskite solar cells with dual-site-binding ligands",
+          "year": 2024,
+          "cited_by_count": 1494,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7228,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Addresses interface losses to boost PCE in inverted perovskite cells.",
+          "is_golden": false
+        },
+        {
+          "title": "Bimolecularly passivated interface enables efficient and stable inverted perovskite solar cells",
+          "year": 2023,
+          "cited_by_count": 815,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7129,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Passivation reduces recombination, raising inverted PSC efficiency.",
+          "is_golden": false
+        },
+        {
+          "title": "Long-term operating stability in perovskite photovoltaics",
+          "year": 2023,
+          "cited_by_count": 889,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7124,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Focuses on stability, not directly on efficiency improvements.",
+          "is_golden": false
+        },
+        {
+          "title": "Organometal Halide Perovskites as Visible-Light Sensitizers for Photovoltaic Cells",
+          "year": 2009,
+          "cited_by_count": 24918,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7051,
+          "cocited_by": 10,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Early demonstration of perovskite sensitizers achieving modest efficiency.",
+          "is_golden": true
+        },
+        {
+          "title": "Efficient Hybrid Solar Cells Based on Meso-Superstructured Organometal Halide Perovskites",
+          "year": 2012,
+          "cited_by_count": 11577,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.725,
+          "cocited_by": 11,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Reports 10.9% efficiency in meso‑superstructured perovskite solar cells.",
+          "is_golden": true
+        },
+        {
+          "title": "Electron-Hole Diffusion Lengths Exceeding 1 Micrometer in an Organometal Trihalide Perovskite Absorber",
+          "year": 2013,
+          "cited_by_count": 11136,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7159,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Diffusion length study informs high‑efficiency perovskite device design.",
+          "is_golden": false
+        },
+        {
+          "title": "The emergence of perovskite solar cells",
+          "year": 2014,
+          "cited_by_count": 8296,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7268,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Foundational overview of perovskite cells for efficiency context",
+          "is_golden": false
+        },
+        {
+          "title": "The light and shade of perovskite solar cells",
+          "year": 2014,
+          "cited_by_count": 2471,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7263,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Analyzes performance aspects, including efficiency trade‑offs",
+          "is_golden": false
+        },
+        {
+          "title": "Chemical Management for Colorful, Efficient, and Stable Inorganic–Organic Hybrid Nanostructured Solar Cells",
+          "year": 2013,
+          "cited_by_count": 5280,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.726,
+          "cocited_by": 6,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Addresses efficiency improvements in perovskite solar cells via chemical management.",
+          "is_golden": false
+        },
+        {
+          "title": "Stability and Performance Enhancement of Perovskite Solar Cells: A Review",
+          "year": 2023,
+          "cited_by_count": 77,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7712,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Reviews methods enhancing overall performance, including efficiency.",
+          "is_golden": false
+        },
+        {
+          "title": "Passivation strategies for enhancing device performance of perovskite solar cells",
+          "year": 2023,
+          "cited_by_count": 131,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7606,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Passivation strategies aimed at higher device efficiency.",
+          "is_golden": false
+        },
+        {
+          "title": "Enhanced Performance of Perovskite Solar Cells with Zinc Chloride Additives",
+          "year": 2017,
+          "cited_by_count": 130,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7452,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "ZnCl2 additive improves morphology, raising PCE.",
+          "is_golden": false
+        },
+        {
+          "title": "Conformal quantum dot–SnO 2 layers as electron transporters for efficient perovskite solar cells",
+          "year": 2022,
+          "cited_by_count": 1395,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7477,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Introduces ETL design improving power conversion efficiency of PSCs",
+          "is_golden": false
+        },
+        {
+          "title": "Inactive (PbI 2) 2 RbCl stabilizes perovskite films for efficient solar cells",
+          "year": 2022,
+          "cited_by_count": 1497,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7429,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "RbCl doping stabilizes film, achieving high efficiency.",
+          "is_golden": false
+        },
+        {
+          "title": "Interface engineering of highly efficient perovskite solar cells",
+          "year": 2014,
+          "cited_by_count": 7026,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7578,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Discusses methods to boost perovskite cell efficiency via interface engineering.",
+          "is_golden": false
+        },
+        {
+          "title": "Efficient perovskite solar cells via improved carrier management",
+          "year": 2021,
+          "cited_by_count": 3112,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7486,
+          "cocited_by": 5,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Improves carrier management to boost cell efficiency.",
+          "is_golden": false
+        },
+        {
+          "title": "Surface passivation of perovskite film for efficient solar cells",
+          "year": 2019,
+          "cited_by_count": 5012,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7435,
+          "cocited_by": 6,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Surface passivation techniques to increase solar cell efficiency.",
+          "is_golden": false
+        }
+      ]
+    },
+    {
+      "topic_id": "li-ion-batteries",
+      "run": 1,
+      "error": null,
+      "recall": 0.5,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 0.5,
+      "recall_recent": null,
+      "precision": 0.7666666666666667,
+      "recent_precision": 0.5,
+      "expansion_precision": 1.0,
+      "grounding": null,
+      "recent_median_citations": 451.5,
+      "future_dated": 0,
+      "latency_s": 41.43,
+      "openalex_requests": 16,
+      "query": "relevance: Lithium-ion battery electrode material fundamentals and key performance metrics | Advanced cathode materials for high-energy-density lithium-ion batteries and their electrochemical stability | Anode material innovations addressing lithium-ion battery safety and cycle life | core: Lithium-ion battery electrode material fundamentals and key performance metrics | Advanced cathode materials for high-energy-density lithium-ion batteries and their electrochemical stability | Anode material innovations addressing lithium-ion battery safety and cycle life",
+      "recent_window": "2024+ (field_pace)",
+      "missed": [
+        "Building better batteries"
+      ],
+      "dropped_in_rerank": [],
+      "dropped_in_selection": [
+        "Building better batteries"
+      ],
+      "found_by_expansion": [
+        "Building better batteries"
+      ],
+      "found_by_europepmc": [],
+      "europepmc": "skipped (not a biomedical topic); skipped (not a biomedical topic); skipped (not a biomedical topic)",
+      "papers": [
+        {
+          "title": "Machine Learning Approaches for Designing Electrode Materials for Lithium‐Ion Batteries",
+          "year": 2024,
+          "cited_by_count": 2,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.74,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "ML design directly targets LIB electrode materials",
+          "is_golden": false
+        },
+        {
+          "title": "Optimizing Areal Capacities through Understanding the Limitations of Lithium-Ion Electrodes",
+          "year": 2015,
+          "cited_by_count": 696,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7379,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Focuses on electrode thickness limits for LIBs",
+          "is_golden": false
+        },
+        {
+          "title": "High Rate Capability of Graphite Negative Electrodes for Lithium-Ion Batteries",
+          "year": 2005,
+          "cited_by_count": 380,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7349,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Studies graphite negative electrode performance in LIBs",
+          "is_golden": false
+        },
+        {
+          "title": "Lithium-ion batteries and the future of sustainable energy: A comprehensive review",
+          "year": 2025,
+          "cited_by_count": 582,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7359,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Direct review of LIB electrode materials",
+          "is_golden": false
+        },
+        {
+          "title": "“Fast-Charging” Anode Materials for Lithium-Ion Batteries from Perspective of Ion Diffusion in Crystal Structure",
+          "year": 2024,
+          "cited_by_count": 353,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7241,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Focuses on anode material design for Li‑ion batteries",
+          "is_golden": false
+        },
+        {
+          "title": "Side Reactions/Changes in Lithium‐Ion Batteries: Mechanisms and Strategies for Creating Safer and Better Batteries",
+          "year": 2024,
+          "cited_by_count": 439,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7219,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Examines side reactions, not electrode material development.",
+          "is_golden": false
+        },
+        {
+          "title": "Materials for electrochemical capacitors",
+          "year": 2008,
+          "cited_by_count": 17462,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.6875,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "About electrochemical capacitors, not Li‑ion batteries",
+          "is_golden": false
+        },
+        {
+          "title": "Challenges for Rechargeable Li Batteries",
+          "year": 2009,
+          "cited_by_count": 11822,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.7141,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Focuses on electrolyte safety, not electrode materials",
+          "is_golden": true
+        },
+        {
+          "title": "The Li-Ion Rechargeable Battery: A Perspective",
+          "year": 2013,
+          "cited_by_count": 11025,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.7263,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Perspective on Li‑ion batteries, includes electrode discussion",
+          "is_golden": false
+        },
+        {
+          "title": "Li-ion battery materials: present and future",
+          "year": 2014,
+          "cited_by_count": 8535,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7466,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Comprehensive review of Li‑ion battery electrode material families.",
+          "is_golden": false
+        },
+        {
+          "title": "Lithium Batteries and Cathode Materials",
+          "year": 2004,
+          "cited_by_count": 7125,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7377,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Focuses on cathode materials, core electrode component for Li‑ion batteries.",
+          "is_golden": false
+        },
+        {
+          "title": "30 Years of Lithium‐Ion Batteries",
+          "year": 2018,
+          "cited_by_count": 6640,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7316,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Broad LIB review covering material science, includes electrode materials.",
+          "is_golden": false
+        },
+        {
+          "title": "Crystal chemistry, chemical stability, and electrochemical properties of layered oxide cathodes of lithium ion batteries",
+          "year": 2006,
+          "cited_by_count": 1,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7396,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Examines layered oxide cathodes for LIBs",
+          "is_golden": false
+        },
+        {
+          "title": "High electrochemical stability of octahedral LiMn2O4 cathode material in aqueous and organic lithium-ion batteries",
+          "year": 2021,
+          "cited_by_count": 17,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7393,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "LiMn2O4 cathode material for LIBs",
+          "is_golden": false
+        },
+        {
+          "title": "Electrochemical behavior and structural stability of LiV3O8 microrods as cathode for lithium-ion batteries",
+          "year": 2016,
+          "cited_by_count": 10,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7378,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "LiV3O8 cathode structural stability in LIBs",
+          "is_golden": false
+        },
+        {
+          "title": "Strategies toward the development of high-energy-density lithium batteries",
+          "year": 2024,
+          "cited_by_count": 373,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7447,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Broad strategies, lacks specific electrode material focus.",
+          "is_golden": false
+        },
+        {
+          "title": "Electronic structure formed by Y2O3-doping in lithium position assists improvement of charging-voltage for high-nickel cathodes",
+          "year": 2025,
+          "cited_by_count": 1118,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7259,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Y2O3‑doping improves high‑nickel LIB cathode voltage",
+          "is_golden": false
+        },
+        {
+          "title": "Routes to high-performance layered oxide cathodes for sodium-ion batteries",
+          "year": 2024,
+          "cited_by_count": 464,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7212,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Focuses on sodium‑ion, not lithium‑ion batteries",
+          "is_golden": false
+        },
+        {
+          "title": "Phospho‐olivines as Positive‐Electrode Materials for Rechargeable Lithium Batteries",
+          "year": 1997,
+          "cited_by_count": 9129,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7143,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Phospho‑olivine as positive electrode for LIBs",
+          "is_golden": false
+        },
+        {
+          "title": "LixCoO2 (0<x<-1): A new cathode material for batteries of high energy density",
+          "year": 1980,
+          "cited_by_count": 4929,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7411,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Introduces LiCoO2 cathode, directly relevant",
+          "is_golden": false
+        },
+        {
+          "title": "Challenges in the development of advanced Li-ion batteries: a review",
+          "year": 2011,
+          "cited_by_count": 7304,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7271,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Reviews new Li‑ion battery materials, directly covering electrode development",
+          "is_golden": false
+        },
+        {
+          "title": "Electrochemistry and Structural Chemistry of LiNiO2 (R3m) for 4 Volt Secondary Lithium Cells",
+          "year": 1993,
+          "cited_by_count": 1538,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7142,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "LiNiO2 cathode chemistry for 4 V LIBs",
+          "is_golden": false
+        },
+        {
+          "title": "Carbonaceous Materials as Anodes for Lithium-Ion and Sodium-Ion Batteries",
+          "year": 2025,
+          "cited_by_count": 63,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7496,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Carbonaceous anodes for LIBs (and SIBs)",
+          "is_golden": false
+        },
+        {
+          "title": "Recent developments in nanostructured anode materials for rechargeable lithium-ion batteries",
+          "year": 2011,
+          "cited_by_count": 2392,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7393,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Nanostructured anodes for rechargeable LIBs",
+          "is_golden": false
+        },
+        {
+          "title": "An Outlook on Lithium Ion Battery Technology",
+          "year": 2017,
+          "cited_by_count": 2004,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7323,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Broad technology outlook, includes electrode challenges but not focused on materials",
+          "is_golden": false
+        },
+        {
+          "title": "Innovative Solutions for High-Performance Silicon Anodes in Lithium-Ion Batteries: Overcoming Challenges and Real-World Applications",
+          "year": 2024,
+          "cited_by_count": 361,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.765,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Focuses on silicon anodes, directly addressing electrode material development",
+          "is_golden": false
+        },
+        {
+          "title": "Advancing energy storage: The future trajectory of lithium-ion battery technologies",
+          "year": 2025,
+          "cited_by_count": 607,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7519,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "General battery technology review, lacks specific focus on electrode materials",
+          "is_golden": false
+        },
+        {
+          "title": "Reviving the lithium metal anode for high-energy batteries",
+          "year": 2017,
+          "cited_by_count": 7086,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.7362,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Discusses lithium metal anode, not lithium‑ion electrode materials.",
+          "is_golden": false
+        },
+        {
+          "title": "High-performance lithium battery anodes using silicon nanowires",
+          "year": 2007,
+          "cited_by_count": 7309,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7253,
+          "cocited_by": 8,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Describes silicon nanowire anodes, directly relevant electrode material research",
+          "is_golden": false
+        },
+        {
+          "title": "Li-alloy based anode materials for Li secondary batteries",
+          "year": 2010,
+          "cited_by_count": 1881,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7203,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Reviews Li‑alloy anodes, directly pertinent to electrode material studies",
+          "is_golden": false
+        }
+      ]
+    },
+    {
+      "topic_id": "misinformation",
+      "run": 1,
+      "error": null,
+      "recall": 0.5,
+      "candidate_recall": 1.0,
+      "shortlist_recall": 1.0,
+      "recall_foundational": 0.5,
+      "recall_recent": null,
+      "precision": 0.9696969696969697,
+      "recent_precision": 0.875,
+      "expansion_precision": 1.0,
+      "grounding": null,
+      "recent_median_citations": 144.5,
+      "future_dated": 0,
+      "latency_s": 56.8,
+      "openalex_requests": 18,
+      "query": "relevance: Epidemiological modeling of misinformation diffusion on social media platforms | Psychological determinants of misinformation sharing behavior on social media | Evaluation of intervention strategies to curb misinformation spread on social media | core: Epidemiological modeling of misinformation diffusion on social media platforms | Psychological determinants of misinformation sharing behavior on social media | Evaluation of intervention strategies to curb misinformation spread on social media",
+      "recent_window": "2024+ (field_pace)",
+      "missed": [
+        "The spread of true and false news online"
+      ],
+      "dropped_in_rerank": [],
+      "dropped_in_selection": [
+        "The spread of true and false news online"
+      ],
+      "found_by_expansion": [
+        "The spread of true and false news online",
+        "The science of fake news"
+      ],
+      "found_by_europepmc": [],
+      "europepmc": "skipped (not a biomedical topic); skipped (not a biomedical topic); skipped (not a biomedical topic)",
+      "papers": [
+        {
+          "title": "Epidemiological modeling of news and rumors on Twitter",
+          "year": 2013,
+          "cited_by_count": 443,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7837,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Models rumor diffusion on Twitter, directly addresses misinformation spread",
+          "is_golden": false
+        },
+        {
+          "title": "Using an Epidemiological Model to Study the Spread of Misinformation during the Black Lives Matter Movement",
+          "year": 2021,
+          "cited_by_count": 34,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7697,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Models misinformation diffusion on Twitter using epidemiological approach.",
+          "is_golden": false
+        },
+        {
+          "title": "Misinformation Risk: Epidemiological and Social Models",
+          "year": 2026,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7648,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Applies biological/social models to fake news spread on social media.",
+          "is_golden": false
+        },
+        {
+          "title": "Did the Roll-Out of Community Notes Reduce Engagement With Misinformation on X/Twitter?",
+          "year": 2024,
+          "cited_by_count": 149,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.6915,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Tests intervention reducing misinformation engagement on Twitter",
+          "is_golden": false
+        },
+        {
+          "title": "Evaluating Twitter’s algorithmic amplification of low-credibility content: an observational study",
+          "year": 2024,
+          "cited_by_count": 90,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.6776,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Measures algorithmic boost of low‑credibility content on Twitter",
+          "is_golden": false
+        },
+        {
+          "title": "Fake News Detection on Social Media: A Data Mining Perspective",
+          "year": 2017,
+          "cited_by_count": 5015,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.6705,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Presents methods for detecting fake news on social media",
+          "is_golden": false
+        },
+        {
+          "title": "The spreading of misinformation online",
+          "year": 2016,
+          "cited_by_count": 3205,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.7363,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Direct study of online misinformation diffusion.",
+          "is_golden": false
+        },
+        {
+          "title": "The COVID-19 social media infodemic",
+          "year": 2020,
+          "cited_by_count": 2963,
+          "reasons": [
+            "relevant",
+            "highly_cited"
+          ],
+          "similarity": 0.7276,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Analyzes COVID-19 infodemic diffusion across platforms",
+          "is_golden": false
+        },
+        {
+          "title": "Fact-checking Effect on Viral Hoaxes: A Model of Misinformation Spread in Social Networks",
+          "year": 2015,
+          "cited_by_count": 230,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7369,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Models hoax spread and fact‑checking impact on social networks.",
+          "is_golden": false
+        },
+        {
+          "title": "Epidemics and Rumours",
+          "year": 1964,
+          "cited_by_count": 996,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7135,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Classic study of rumor/epidemic dynamics relevant to misinformation spread.",
+          "is_golden": false
+        },
+        {
+          "title": "Misinformation in Social Media: Definition, Manipulation, and Detection",
+          "year": 2019,
+          "cited_by_count": 604,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.709,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Survey of misinformation definition, manipulation, detection in social media",
+          "is_golden": false
+        },
+        {
+          "title": "Systematic Literature Review on the Spread of Health-related Misinformation on Social Media",
+          "year": 2019,
+          "cited_by_count": 2213,
+          "reasons": [
+            "relevant",
+            "highly_cited"
+          ],
+          "similarity": 0.7043,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Systematic review of health misinformation diffusion across social media.",
+          "is_golden": false
+        },
+        {
+          "title": "Antecedents and Consequences of Misinformation Sharing Behavior among Adults on Social Media during COVID-19",
+          "year": 2023,
+          "cited_by_count": 70,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.753,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Examines factors influencing misinformation sharing on social platforms during COVID-19.",
+          "is_golden": false
+        },
+        {
+          "title": "What message features influence the intention to share misinformation about COVID-19 on social media? The role of efficacy and novelty",
+          "year": 2022,
+          "cited_by_count": 76,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7432,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Investigates message features affecting misinformation sharing intent on social media.",
+          "is_golden": false
+        },
+        {
+          "title": "Unveiling Misinformation Sharing on Social Media: A Framework and Research Agenda",
+          "year": 2026,
+          "cited_by_count": 1,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7429,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Proposes framework for understanding misinformation sharing on social media.",
+          "is_golden": false
+        },
+        {
+          "title": "Misinformation exploits outrage to spread online",
+          "year": 2024,
+          "cited_by_count": 140,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7241,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Shows outrage drives misinformation propagation across platforms.",
+          "is_golden": false
+        },
+        {
+          "title": "Perceived Information Overload and Unverified Information Sharing on WeChat Amid the COVID-19 Pandemic: A Moderated Mediation Model of Anxiety and Perceived Herd",
+          "year": 2022,
+          "cited_by_count": 88,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7087,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Links information overload to unverified sharing on WeChat social media.",
+          "is_golden": false
+        },
+        {
+          "title": "Perceptions of Health Misinformation on Social Media: Cross-Sectional Survey Study",
+          "year": 2024,
+          "cited_by_count": 109,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.6659,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": false,
+          "judge_reason": "Focuses on perception of health misinformation, not spread mechanisms.",
+          "is_golden": false
+        },
+        {
+          "title": "Misinformation and Its Correction: Continued Influence and Successful Debiasing",
+          "year": 2012,
+          "cited_by_count": 4147,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.6981,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Examines misinformation dynamics and correction mechanisms",
+          "is_golden": false
+        },
+        {
+          "title": "The spread of low-credibility content by social bots",
+          "year": 2018,
+          "cited_by_count": 2061,
+          "reasons": [
+            "highly_cited"
+          ],
+          "similarity": 0.6761,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Analyzes bot‑driven spread of low‑credibility content",
+          "is_golden": false
+        },
+        {
+          "title": "Why do people share fake news? Associations between the dark side of social media use and fake news sharing behavior",
+          "year": 2019,
+          "cited_by_count": 692,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7522,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Explores motivations behind fake news sharing on social media.",
+          "is_golden": false
+        },
+        {
+          "title": "Misinformation sharing and social media fatigue during COVID-19: An affordance and cognitive load perspective",
+          "year": 2020,
+          "cited_by_count": 675,
+          "reasons": [
+            "relevant",
+            "cited_by_top"
+          ],
+          "similarity": 0.7263,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Analyzes misinformation sharing and fatigue using affordance and cognitive load.",
+          "is_golden": false
+        },
+        {
+          "title": "What drives unverified information sharing and cyberchondria during the COVID-19 pandemic?",
+          "year": 2020,
+          "cited_by_count": 724,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7191,
+          "cocited_by": 4,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Identifies drivers of unverified information sharing on social media during pandemic.",
+          "is_golden": false
+        },
+        {
+          "title": "Modelling and Evaluating Early-Stage Interventions for Mitigating Misinformation Spread on Algorithmic Social Media Platforms",
+          "year": 2026,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7642,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Focuses on early-stage tools to curb misinformation spread on social platforms",
+          "is_golden": false
+        },
+        {
+          "title": "Reducing misinformation on social media: an experimental evaluation of two policy interventions",
+          "year": 2025,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7443,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Evaluates policy interventions aimed at reducing misinformation sharing on social media",
+          "is_golden": false
+        },
+        {
+          "title": "Computational Analysis of Misinformation Engagement and Interventions on Social Media",
+          "year": 2026,
+          "cited_by_count": 0,
+          "reasons": [
+            "relevant"
+          ],
+          "similarity": 0.7348,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Analyzes user engagement and effectiveness of fact‑checking interventions against misinformation",
+          "is_golden": false
+        },
+        {
+          "title": "Toolbox of individual-level interventions against online misinformation",
+          "year": 2024,
+          "cited_by_count": 368,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7338,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Discusses individual interventions targeting online misinformation spread",
+          "is_golden": false
+        },
+        {
+          "title": "Quantifying the impact of misinformation and vaccine-skeptical content on Facebook",
+          "year": 2024,
+          "cited_by_count": 263,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.7163,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Measures causal effect of vaccine‑skeptical misinformation on Facebook users' intentions",
+          "is_golden": false
+        },
+        {
+          "title": "Social media and the spread of misinformation: infectious and a threat to public health",
+          "year": 2025,
+          "cited_by_count": 274,
+          "reasons": [
+            "recent"
+          ],
+          "similarity": 0.6945,
+          "cocited_by": null,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Directly studies misinformation spread on social media",
+          "is_golden": false
+        },
+        {
+          "title": "The science of fake news",
+          "year": 2018,
+          "cited_by_count": 6473,
+          "reasons": [
+            "highly_cited",
+            "cited_by_top"
+          ],
+          "similarity": 0.6646,
+          "cocited_by": 8,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Broad review of fake news phenomena.",
+          "is_golden": true
+        },
+        {
+          "title": "Combating Rumor Spread on Social Media: The Effectiveness of Refutation and Warning",
+          "year": 2015,
+          "cited_by_count": 154,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7348,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Empirical study of rumor mitigation on Twitter-like platform",
+          "is_golden": false
+        },
+        {
+          "title": "Leveraging the Crowd to Detect and Reduce the Spread of Fake News and Misinformation",
+          "year": 2018,
+          "cited_by_count": 271,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7316,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Examines crowd‑powered flagging system to detect and limit fake news spread",
+          "is_golden": false
+        },
+        {
+          "title": "Anatomy of an online misinformation network",
+          "year": 2018,
+          "cited_by_count": 353,
+          "reasons": [
+            "cited_by_top"
+          ],
+          "similarity": 0.7175,
+          "cocited_by": 3,
+          "europepmc_only": false,
+          "relevant": true,
+          "judge_reason": "Direct study of misinformation network structure and diffusion.",
+          "is_golden": false
+        }
+      ]
+    }
+  ]
+}
