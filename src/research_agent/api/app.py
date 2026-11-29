@@ -2,7 +2,7 @@
 FastAPI app: the pipeline, agent and deep research, served over HTTP.
 
 Endpoints
-  GET  /                     web page (static/index.html)
+  GET  /                     chat page (static/index.html + app.css, render.js, app.js)
   GET  /health               "is the server up?" (used by monitors / Docker later)
   POST /api/search           run the pipeline, return the full result as JSON
   POST /api/agent            run the tool-calling agent, return its answer
@@ -29,6 +29,7 @@ from typing import Any
 
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from research_agent import __version__
@@ -106,6 +107,8 @@ app.add_middleware(
     https_only=False,  # local http://127.0.0.1
 )
 app.include_router(chat_router)
+# The page's own CSS / JS (index.html loads /static/app.css, render.js, app.js)
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 # ---------------------------------------------------------------------------

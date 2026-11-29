@@ -170,8 +170,16 @@ python main.py
 
 | URL | |
 |---|---|
-| http://127.0.0.1:8000 | Web UI with live progress |
+| http://127.0.0.1:8000 | Chat UI: sign in with an email, conversations in the sidebar, mode picker next to the input, live progress |
 | http://127.0.0.1:8000/docs | Interactive API docs |
+
+In the chat:
+- **Modes**: *Pipeline* (a reading list and a summary), *Agent* (it picks its own tools; good for
+  "who cites X") and *Deep research* (a sectioned report; 1–2 minutes). You can switch modes between messages.
+- **Follow-ups**, such as "only the ones after 2022" or "who cites the second paper?", use the
+  conversation so far.
+- **Old conversations** reopen instantly: each answer is stored with its full result.
+- **Stop** (or leaving the chat) cancels a running answer. The question stays in the history.
 
 ### API
 
@@ -183,6 +191,7 @@ python main.py
 | `GET /api/search/stream?question=…` | Same as `/api/search`, streamed as SSE events (`step`, `result`, `failure`) |
 | `GET /api/agent/stream?question=…` | Agent, streamed |
 | `GET /api/deep/stream?question=…` | Deep research, streamed |
+| `GET /health` | Health check |
 
 **Chat API** (needs a login; conversations are stored per user):
 
@@ -196,7 +205,6 @@ python main.py
 > **Login is email only:** it identifies a user, it doesn't authenticate them. Anyone who
 > can reach the server and types your email sees your history. Keep the server on
 > `127.0.0.1` (the default) until a real login (magic link or password) is added.
-| `GET /health` | Health check |
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/search \
@@ -308,7 +316,7 @@ tests/
 - [x] Deep-research mode (planner + parallel sub-researchers + sectioned, checked report)
 - [ ] Deep research: always research the original question as the first section
 - [x] Chat backend: email login, stored conversations, follow-up questions
-- [ ] Chat web UI: conversation sidebar, mode dropdown, follow-ups in the browser
+- [x] Chat web UI: conversation sidebar, mode dropdown, follow-ups in the browser
 - [ ] Real login (magic link or password)
 - [ ] Full-text RAG over open-access PDFs
 

@@ -84,6 +84,17 @@ def test_index_serves_web_page(client):
     assert "Research Agent" in response.text
 
 
+def test_page_assets_are_served(client):
+    """index.html loads its CSS and scripts from /static; every one must exist."""
+    page = client.get("/").text
+    for asset in ("/static/app.css", "/static/render.js", "/static/app.js"):
+        assert asset in page
+        response = client.get(asset)
+        assert response.status_code == 200, asset
+        assert len(response.text) > 100
+    assert client.get("/static/nope.js").status_code == 404
+
+
 def test_search_returns_result(client):
     response = client.post("/api/search", json={"question": "graph neural networks"})
     assert response.status_code == 200

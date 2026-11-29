@@ -34,7 +34,7 @@ from research_agent.pipeline import run_paper_search
 from research_agent.sources.openalex import OpenAlexClient
 from research_agent.tracing import trace
 
-INTERRUPTED = "Interrupted: the page was closed before the answer was ready."
+INTERRUPTED = "Interrupted: stopped (Stop, or the page was left) before the answer was ready."
 
 
 async def _standalone(
