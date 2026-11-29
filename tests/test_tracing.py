@@ -13,7 +13,7 @@ import httpx
 import pytest
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
-from research_agent import pipeline, tracing
+from research_agent import deep, pipeline, tracing
 from research_agent.agent import loop as agent_loop
 from research_agent.tracing import NOOP, observe, trace
 from tests.test_agent_loop import fake_llm, reply, tool_call  # noqa: F401  (fake_llm: fixture)
@@ -110,6 +110,31 @@ def test_graph_node_spans_nest_inside_the_search_trace(spans):
     nodes = ("plan", "retrieve", "dedupe", "semantic scoring", "citation expansion")
     for name in (*nodes, "similarity filter", "select"):
         assert got[name].parent.span_id == root.context.span_id, name
+
+
+@pytest.mark.usefixtures("fakes")
+def test_parallel_deep_research_tasks_nest_inside_one_trace(spans, monkeypatch):
+    """Each Send task runs the REAL retrieval pipeline; all of it must join one trace."""
+
+    async def fake_plan(system, user, schema, *, cache=None, model=None):
+        subs = [{"question": f"diffusion part {i}"} for i in range(3)]
+        return schema.model_validate({"sub_questions": subs})
+
+    monkeypatch.setattr(deep, "ask_json", fake_plan)
+    settings = pipeline_settings().model_copy(update={"deep_max_sub_questions": 3})
+    result = asyncio.run(deep.run_deep_retrieval("q", settings=settings, client=FakeOpenAlex()))
+    spans()  # flush
+    finished = EXPORTER.get_finished_spans()
+
+    root = next(s for s in finished if s.name == "deep research")
+    retrievals = [s for s in finished if s.name == "retrieval"]
+    assert len(retrievals) == 3 and len(result.findings) == 3
+    for span in retrievals:  # each sub-research is a child of the deep-research trace
+        assert span.parent.span_id == root.context.span_id
+    by_id = {s.context.span_id: s for s in finished}
+    for span in (s for s in finished if s.name == "plan"):  # pipeline nodes inside them
+        assert by_id[span.parent.span_id].name == "retrieval"
+    assert {s.context.trace_id for s in finished} == {root.context.trace_id}  # ONE trace
 
 
 def test_agent_spans_nest_inside_the_agent_trace(spans, fake_llm):  # noqa: F811  (fixture)

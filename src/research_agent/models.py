@@ -186,6 +186,80 @@ class ReadingList(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Deep research (deep.py)
+# ---------------------------------------------------------------------------
+class SubQuestion(BaseModel):
+    """One focused part of a broad question, researched on its own."""
+
+    aspect: str = ""  # short section name: "Delivery vectors"
+    # Self-contained: the sub-researcher sees ONLY this, never the original question.
+    question: str = Field(min_length=3)
+    purpose: str = ""  # what this part adds to the whole answer
+
+
+class DeepPlan(BaseModel):
+    """What the deep-research planner LLM returns."""
+
+    sub_questions: list[SubQuestion] = Field(min_length=1)
+    reason: str = ""
+
+
+class SubFinding(BaseModel):
+    """One sub-question's research: its reading list, or why it failed."""
+
+    index: int  # position in the plan (results arrive in any order)
+    sub: SubQuestion
+    reading: ReadingList | None = None
+    error: str | None = None
+
+
+class DeepReadingList(BaseModel):
+    """All sub-questions' reading lists, merged without duplicates."""
+
+    question: str
+    plan: DeepPlan
+    findings: list[SubFinding]  # in plan order
+    papers: list[Paper]  # every sub-question's selected papers, each paper once
+    candidates: list[Paper]  # every retrieved candidate, each paper once
+    # paper_identity -> indices of the sub-questions that selected it
+    sections_of: dict[str, list[int]] = Field(default_factory=dict)
+
+    def as_reading_list(self) -> ReadingList:
+        """One combined ReadingList, so the eval metrics can score deep mode unchanged."""
+        done = [f.reading for f in self.findings if f.reading is not None]
+        counts: dict[str, int] = {}
+        for reading in done:
+            for bucket, n in reading.bucket_counts.items():
+                counts[bucket] = counts.get(bucket, 0) + n
+        shortlists = [r.shortlist for r in done]
+        return ReadingList(
+            query_plan=QueryPlan(
+                search_query=" | ".join(f.sub.question for f in self.findings),
+                reason="deep research: one search per sub-question",
+            ),
+            recent_window=done[0].recent_window,
+            bucket_counts=counts,
+            candidates=self.candidates,
+            shortlist=(
+                None
+                if any(s is None for s in shortlists)
+                else _unique([p for s in shortlists for p in s or []])
+            ),
+            papers=self.papers,
+            europepmc_status="; ".join(r.europepmc_status or "off" for r in done),
+        )
+
+
+def _unique(papers: list[Paper]) -> list[Paper]:
+    from research_agent.retrieval.selection import paper_identity  # no import cycle
+
+    seen: dict[str, Paper] = {}
+    for p in papers:
+        seen.setdefault(paper_identity(p), p)
+    return list(seen.values())
+
+
+# ---------------------------------------------------------------------------
 # Whole pipeline result
 # ---------------------------------------------------------------------------
 class SearchResult(BaseModel):

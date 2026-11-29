@@ -5,6 +5,7 @@ Run the retrieval eval against the golden dataset.
     python evals/run_eval.py --label baseline
     python evals/run_eval.py --mode full --runs 1    # + summary & grounding (slow on free tier)
     python evals/run_eval.py --topics rag,crispr --runs 1   # quick check
+    python evals/run_eval.py --mode deep --runs 1 --label deep   # deep research retrieval
 
 Results: printed table + evals/results/<timestamp>_<label>.json
 Compare two results: python evals/compare.py OLD.json NEW.json
@@ -13,6 +14,9 @@ Modes:
   retrieval  plan -> search -> select, then judge. Cheap: scores paper selection.
   full       + LLM summary and the grounding check. ~5k extra tokens per run;
              Groq free tier allows ~8k tokens/min per model, so use --runs 1.
+  deep       deep research: the question is split into sub-questions, each gets its own
+             pipeline run (in parallel), and ALL their papers are scored together
+             (~30 instead of 12). ~4 planning calls per run instead of 1: use --runs 1.
 
 Caches: the pipeline runs UNCACHED by default (honest run-to-run variance).
 The judge's verdicts ARE cached per (question, paper) so they stay consistent.
@@ -51,7 +55,7 @@ EVALS_DIR = Path(__file__).parent
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     p.add_argument("--runs", type=int, default=3, help="runs per topic (default 3)")
-    p.add_argument("--mode", choices=["retrieval", "full"], default="retrieval")
+    p.add_argument("--mode", choices=["retrieval", "full", "deep"], default="retrieval")
     p.add_argument("--topics", help="comma-separated topic ids (default: all)")
     p.add_argument("--label", default="eval", help="name for the results file")
     p.add_argument("--cache", action="store_true", help="use pipeline caches (less variance)")

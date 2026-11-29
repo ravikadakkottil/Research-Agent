@@ -26,6 +26,7 @@ from pydantic import BaseModel
 
 from research_agent import __version__
 from research_agent.config import Settings
+from research_agent.deep import run_deep_retrieval
 from research_agent.evals.golden import GoldenTopic
 from research_agent.evals.judge import JUDGE_VERSION, RelevanceJudge
 from research_agent.evals.metrics import RunMetrics, evaluate_run
@@ -34,7 +35,9 @@ from research_agent.sources.openalex import OpenAlexClient, OpenAlexRateLimitErr
 from research_agent.synthesis import summarize_papers
 from research_agent.tracing import observe, papers_brief, score_trace, trace
 
-Mode = Literal["retrieval", "full"]
+# retrieval: the pipeline's reading list; full: + summary and grounding;
+# deep: deep research (sub-questions in parallel), all their papers merged
+Mode = Literal["retrieval", "full", "deep"]
 
 METRICS = [
     "recall",
@@ -82,7 +85,11 @@ async def run_one(
         started = time.perf_counter()
         requests_before = client.network_requests
 
-        reading = await retrieve_reading_list(topic.question, settings=settings, client=client)
+        if mode == "deep":
+            deep = await run_deep_retrieval(topic.question, settings=settings, client=client)
+            reading = deep.as_reading_list()
+        else:
+            reading = await retrieve_reading_list(topic.question, settings=settings, client=client)
         summary = None
         if mode == "full":
             summary = await summarize_papers(

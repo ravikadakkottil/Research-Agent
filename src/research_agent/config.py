@@ -165,6 +165,11 @@ class Settings(BaseSettings):
     # older tool results are shortened; if that's not enough, the agent wraps up.
     agent_max_input_tokens: int = 5000
 
+    # --- Deep research ----------------------------------------------------------
+    # The question is split into this many sub-questions (at most), each researched by
+    # the retrieval pipeline in parallel. Each costs ~1 planning call (~1.7k tokens).
+    deep_max_sub_questions: int = 3
+
 
 @lru_cache
 def get_settings() -> Settings:

@@ -6,6 +6,7 @@ them would be wrong. So the scoring code gets unit tests like any other code.
 """
 
 import asyncio
+import json
 from pathlib import Path
 
 import pytest
@@ -196,3 +197,30 @@ def test_judge_caches_per_paper_and_ignores_bad_indices(tmp_path: Path, monkeypa
 
     assert first == second == {paper_identity(paper): Verdict(relevant=True, reason="on topic")}
     assert len(calls) == 1
+
+
+def test_judge_splits_large_lists_into_batches(monkeypatch):
+    """Deep research scores ~30 papers: one request that size would hit the token limit."""
+    batch_sizes = []
+
+    async def fake_ask_json(system, user, schema, *, cache=None, model=None):
+        papers = json.loads(user)["papers"]
+        batch_sizes.append(len(papers))
+        items = [{"index": p["index"], "relevant": p["index"] % 2 == 0} for p in papers]
+        return schema.model_validate({"judgements": items})
+
+    monkeypatch.setattr(judge_module, "ask_json", fake_ask_json)
+    judge = RelevanceJudge("judge-model", cache=None)
+    papers = [Paper(openalex_id=f"W{1000 + i}", title=f"P{i}") for i in range(30)]
+
+    verdicts = asyncio.run(judge.judge("q", papers))
+
+    assert batch_sizes == [12, 12, 6]
+    assert judge.llm_calls == 3
+    assert len(verdicts) == 30
+    # indices restart in each batch, yet every verdict lands on the right paper
+    assert verdicts[paper_identity(papers[13])].relevant is True  # 2nd of batch 2
+    assert verdicts[paper_identity(papers[12])].relevant is False  # 1st of batch 2
+
+    small = asyncio.run(judge.judge("q2", papers[:12]))  # a normal list: still one call
+    assert len(small) == 12 and judge.llm_calls == 4

@@ -130,6 +130,43 @@ Citing papers (this is checked automatically after you answer):
 - Write in Markdown. For math use \\( ... \\) inline and \\[ ... \\] for display.
 """.strip()
 
+# ---------------------------------------------------------------------------
+# Deep research — broad question -> sub-questions (deep.py)
+# ---------------------------------------------------------------------------
+# {max_sub} is filled in at runtime (settings.deep_max_sub_questions).
+DEEP_PLAN_PROMPT = """
+You plan a literature review. Split the user's research question into at most {max_sub}
+sub-questions. Each one is researched SEPARATELY by a paper-search pipeline, and the
+results become the sections of one report.
+
+Return ONLY JSON with this exact shape:
+{{
+  "sub_questions": [
+    {{
+      "aspect": string,    // 2 to 5 words: the section name, e.g. "Delivery vectors"
+      "question": string,  // the sub-question, phrased as a research topic (see rules)
+      "purpose": string    // one sentence: what this part adds to the whole answer
+    }}
+  ],
+  "reason": string         // one sentence: why this split covers the question
+}}
+
+Rules:
+- Together the sub-questions must cover the whole question; they must not overlap much.
+- The FIRST sub-question covers the core topic itself: its foundations and main methods,
+  so the field's landmark papers are found. The others cover distinct aspects the
+  question asks about or clearly implies (e.g. applications, limitations, recent advances).
+- Each sub-question is SELF-CONTAINED: the search sees only that sub-question, never the
+  original. Always include the topic's name, e.g. "off-target effects of CRISPR-Cas9
+  genome editing", never just "off-target effects".
+- Phrase each like a short paper-search topic (8 to 16 words), in the field's standard
+  terms. No "how", "why", "what", no conversational words.
+- If the user states a time range ("since 2020", "last 5 years"), copy it word-for-word
+  into EVERY sub-question.
+- A narrow question needs fewer sub-questions: use 1 or 2 when more would only repeat it.
+""".strip()
+
+
 # Sent as the last message when the history is too long for more tool calls.
 AGENT_FINISH_PROMPT = """
 The conversation has reached its size limit, so no more tool calls are possible.

@@ -27,6 +27,7 @@ from research_agent.retrieval.selection import paper_identity
 
 JUDGE_VERSION = 1
 ABSTRACT_CHARS = 500
+BATCH_SIZE = 12  # papers per judge call: a normal reading list fits in one
 
 JUDGE_PROMPT = """
 You are an expert research librarian reviewing a reading list.
@@ -88,29 +89,33 @@ class RelevanceJudge:
             else:
                 todo.append(paper)
 
-        if todo:
-            listing = [
-                {
-                    "index": i,
-                    "title": p.title,
-                    "year": p.year,
-                    "abstract": p.abstract[:ABSTRACT_CHARS],
-                }
-                for i, p in enumerate(todo, start=1)
-            ]
-            prompt = json.dumps(
-                {"research_question": question, "papers": listing}, ensure_ascii=False
-            )
-            self.llm_calls += 1
-            output = await ask_json(JUDGE_PROMPT, prompt, _JudgeOutput, model=self.model)
+        # A normal run has <= 12 papers: one call, as always. Deep research has ~30, and
+        # one request that large would hit the provider's per-request token limit.
+        for start in range(0, len(todo), BATCH_SIZE):
+            verdicts.update(await self._judge_batch(question, todo[start : start + BATCH_SIZE]))
+        return verdicts
 
-            for item in output.judgements:
-                if not 1 <= item.index <= len(todo):
-                    continue  # ignore invented indices
-                paper = todo[item.index - 1]
-                verdict = Verdict(relevant=item.relevant, reason=item.reason)
-                verdicts[paper_identity(paper)] = verdict
-                if self._cache:
-                    self._cache.set(self._key(question, paper), verdict.model_dump())
+    async def _judge_batch(self, question: str, todo: list[Paper]) -> dict[str, Verdict]:
+        listing = [
+            {
+                "index": i,
+                "title": p.title,
+                "year": p.year,
+                "abstract": p.abstract[:ABSTRACT_CHARS],
+            }
+            for i, p in enumerate(todo, start=1)
+        ]
+        prompt = json.dumps({"research_question": question, "papers": listing}, ensure_ascii=False)
+        self.llm_calls += 1
+        output = await ask_json(JUDGE_PROMPT, prompt, _JudgeOutput, model=self.model)
 
+        verdicts: dict[str, Verdict] = {}
+        for item in output.judgements:
+            if not 1 <= item.index <= len(todo):
+                continue  # ignore invented indices
+            paper = todo[item.index - 1]
+            verdict = Verdict(relevant=item.relevant, reason=item.reason)
+            verdicts[paper_identity(paper)] = verdict
+            if self._cache:
+                self._cache.set(self._key(question, paper), verdict.model_dump())
         return verdicts
