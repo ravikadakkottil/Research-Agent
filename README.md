@@ -2,7 +2,8 @@
 
 Ask a question about any research topic and get a **balanced reading list**
 (foundational, influential and recent papers) plus a **grounded summary**
-that only cites papers from that list.
+that only cites papers from that list. Ask follow-up questions in a chat, and switch between
+a fixed pipeline, a tool-calling agent and a multi-section deep-research report.
 
 ```
 "diffusion models for image generation"
@@ -53,8 +54,14 @@ suite (golden dataset + LLM judge).
   embedding calls, and every OpenAlex query (with cache hits). Eval runs attach their scores
   (recall, precision, …) to their traces and share a session, so weak runs can be filtered and
   opened step by step. API keys never appear in traces.
-- **Web app + API:** live progress streamed over Server-Sent Events, plus interactive
-  OpenAPI docs.
+- **Chat web app:**
+  - sign in with an email; conversations are kept in the sidebar, and old answers reopen
+    instantly;
+  - a mode picker next to the input;
+  - follow-up questions use the conversation so far;
+  - live progress streamed over Server-Sent Events.
+- **HTTP API:** every mode is also available as a JSON or streaming endpoint, with
+  interactive OpenAPI docs.
 - **Resilient and efficient:** async I/O, bounded concurrency, retries with backoff that
   honour server rate-limit hints, and on-disk caches for API and LLM responses.
 - **Evaluated:** recall and precision on a 13-topic golden set across AI, biology, medicine,
@@ -86,6 +93,9 @@ were popular but general papers. Ranking them by similarity to the question rais
 recent-paper precision from 0.55 to 0.72 and overall precision from 0.78 to 0.83. The latest
 row is based on 28 of 39 runs, because the LLM provider's daily token limit cut off the
 rest. Its recall change (−0.04 on the same runs) is within noise.
+
+Deep research, measured on the union of its sections' papers (13 topics × 1 run): **recall
+0.82, precision 0.82**, and 0.97 of the must-include papers are among its candidates.
 
 ## How it works
 
@@ -204,7 +214,7 @@ In the chat:
 
 > **Login is email only:** it identifies a user, it doesn't authenticate them. Anyone who
 > can reach the server and types your email sees your history. Keep the server on
-> `127.0.0.1` (the default) until a real login (magic link or password) is added.
+> `127.0.0.1` (the default), and don't expose it on a network.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/search \
@@ -298,27 +308,12 @@ src/research_agent/
   agent/                                tool-calling agent (LangGraph loop), tools, history
                                         budget, grounding
   chat/                                 chat store (SQLite), follow-up context, one chat turn
-  api/                                  FastAPI app, chat routes, SSE streaming, web UI
+  api/                                  FastAPI app, chat routes, SSE streaming
+  api/static/                           chat web page (HTML, CSS, result renderers, chat logic)
   evals/                                golden matching, LLM judge, metrics, runner
 evals/                                  golden dataset, eval + compare scripts, results
 tests/
 ```
-
-## Roadmap
-
-- [x] Citation-graph expansion (pull in landmark papers that top results cite)
-- [x] Second source for biomedical topics (Europe PMC)
-- [x] Langfuse tracing (steps, LLM calls, tokens, eval scores)
-- [x] LangGraph orchestration of the search pipeline
-- [x] LangGraph agent (tool-calling loop as a graph)
-- [x] Agent history budget (keep long tool-calling runs under the model's request size limit)
-- [x] Check that the title and year next to each cited ID match that paper
-- [x] Deep-research mode (planner + parallel sub-researchers + sectioned, checked report)
-- [ ] Deep research: always research the original question as the first section
-- [x] Chat backend: email login, stored conversations, follow-up questions
-- [x] Chat web UI: conversation sidebar, mode dropdown, follow-ups in the browser
-- [ ] Real login (magic link or password)
-- [ ] Full-text RAG over open-access PDFs
 
 ## Acknowledgements
 
