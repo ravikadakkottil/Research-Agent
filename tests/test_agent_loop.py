@@ -124,6 +124,23 @@ def test_tool_call_then_grounded_answer(fake_llm):
         assert {t["function"]["name"] for t in request["tools"]} >= {"search_papers"}
 
 
+def test_mislabeled_citation_is_reported(fake_llm):
+    fake_llm(
+        [
+            reply(calls=[tool_call("c1", "search_papers", query="graph attention")]),
+            reply("See *Deep Residual Learning for Images* [W2766453196]."),
+        ]
+    )
+    result, steps = run("q")
+
+    # The ID is real (a source), but the title written next to it is another paper's.
+    assert [p.title for p in result.sources] == ["Graph Attention Networks"]
+    (m,) = result.mislabeled
+    assert (m.paper_id, m.reason, m.title) == ("W2766453196", "title", "Graph Attention Networks")
+    assert steps[-2] == "Grounding check: 1 cited paper(s) verified, 0 unverified, 1 mislabeled"
+    assert steps[-1].startswith('  ! W2766453196: labelled "Deep Residual Learning for Images"')
+
+
 def test_parallel_tool_calls_keep_their_order(fake_llm):
     llm = fake_llm(
         [

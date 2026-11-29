@@ -90,7 +90,7 @@
   .md blockquote { margin: 8px 0; padding-left: 12px; border-left: 3px solid var(--border); color: var(--muted); }
   .md .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
   .cite { font-size: 12px; white-space: nowrap; }
-  .cite.unverified { color: var(--danger); }
+  .cite.unverified, .cite.mislabeled { color: var(--danger); }
   .warn { color: var(--danger); }
   [hidden] { display: none !important; }
 </style>
@@ -181,7 +181,7 @@ function renderSearch(r) {
 // 3) marked turns Markdown into HTML, KaTeX renders the math back in
 // 4) DOMPurify removes scripts, event handlers, javascript: links, ...
 // If a library failed to load, the answer is shown as plain text (still readable).
-function renderMarkdown(md, verifiedIds) {
+function renderMarkdown(md, verifiedIds, mislabeledIds = new Set()) {
   if (!window.marked || !window.DOMPurify) return el("p", { class: "answer" }, md);
   const math = [];
   const stash = (tex, display) => { math.push({ tex, display }); return `KATEXMATH${math.length - 1}END`; };
@@ -189,9 +189,11 @@ function renderMarkdown(md, verifiedIds) {
     .replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => stash(t, true))
     .replace(/\\\[([\s\S]+?)\\\]/g, (_, t) => stash(t, true))
     .replace(/\\\(([\s\S]+?)\\\)/g, (_, t) => stash(t, false))
-    .replace(/\[(W\d{4,})\]/g, (_, id) => verifiedIds.has(id)
-      ? `<a class="cite" href="https://openalex.org/${id}">[${id}]</a>`
-      : `<span class="cite unverified" title="No tool returned this ID">[${id} unverified]</span>`);
+    .replace(/\[(W\d{4,})\]/g, (_, id) => !verifiedIds.has(id)
+      ? `<span class="cite unverified" title="No tool returned this ID">[${id} unverified]</span>`
+      : mislabeledIds.has(id)
+        ? `<a class="cite mislabeled" href="https://openalex.org/${id}" title="The label next to this ID doesn't match the paper (see below)">[${id} ⚠]</a>`
+        : `<a class="cite" href="https://openalex.org/${id}">[${id}]</a>`);
   let html = marked.parse(src, { gfm: true });
   html = html.replace(/KATEXMATH(\d+)END/g, (_, i) => {
     const { tex, display } = math[Number(i)];
@@ -218,8 +220,16 @@ function renderAgent(r) {
     "The answer cites no papers from the tools: treat it as general background, not as sourced claims."));
   if (r.unverified_ids?.length) notes.push(el("p", { class: "warn" },
     `Unverified: ${r.unverified_ids.join(", ")}. No tool returned these IDs, so the papers may be wrong or invented.`));
+  // Real IDs with a wrong year or title next to them (built as text, never as HTML).
+  const mislabeled = r.mislabeled || [];
+  for (const m of mislabeled) {
+    const real = `"${m.title}"${m.year ? ` (${m.year})` : ""}`;
+    const said = m.reason === "year" ? `written as ${m.written}` : `labelled "${m.written}"`;
+    notes.push(el("p", { class: "warn" }, `⚠ ${m.paper_id}: ${said}, but this ID is ${real}.`));
+  }
+  const mislabeledIds = new Set(mislabeled.map((m) => m.paper_id));
   $("result").replaceChildren(
-    el("div", { class: "card" }, renderMarkdown(r.answer, verified)),
+    el("div", { class: "card" }, renderMarkdown(r.answer, verified, mislabeledIds)),
     el("div", { class: "card" },
       el("h2", {}, `Sources (${sources.length}) · checked against tool results`),
       sources.length ? el("ul", {}, ...sources) : el("span"), ...notes));

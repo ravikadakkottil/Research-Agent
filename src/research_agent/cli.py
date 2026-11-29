@@ -22,6 +22,7 @@ import sys
 from groq import APIStatusError
 from pydantic import ValidationError
 
+from research_agent.agent.grounding import describe_mismatch
 from research_agent.agent.loop import agent_graph, run_tool_agent
 from research_agent.cache import ResponseCache
 from research_agent.config import Settings, get_settings
@@ -81,6 +82,8 @@ async def _run(question: str, *, agent: bool, settings: Settings) -> None:
             print("- none: the answer cites no papers from the tools (general background only)")
         if result.unverified_ids:
             print(f"! Unverified IDs (no tool returned them): {', '.join(result.unverified_ids)}")
+        for m in result.mislabeled:
+            print(f"! Check label: {m.paper_id} is {describe_mismatch(m)}")
         return
 
     print()

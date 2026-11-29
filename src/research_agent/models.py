@@ -201,6 +201,16 @@ class SearchResult(BaseModel):
 # ---------------------------------------------------------------------------
 # Tool-calling agent output
 # ---------------------------------------------------------------------------
+class CitationMismatch(BaseModel):
+    """A real ID whose label in the answer doesn't fit it: wrong year or another title."""
+
+    paper_id: str  # W123
+    reason: Literal["year", "title"]
+    written: str  # what the answer says next to the ID ("2017", "Graph Attention Networks")
+    title: str | None = None  # what the ID really is
+    year: int | None = None
+
+
 class AgentResult(BaseModel):
     """The agent's free-text answer plus the grounding check of its citations."""
 
@@ -209,3 +219,5 @@ class AgentResult(BaseModel):
     sources: list[Paper] = Field(default_factory=list)
     # IDs cited in the answer that no tool returned: invented or from memory.
     unverified_ids: list[str] = Field(default_factory=list)
+    # Real IDs labelled with the wrong year or title in the answer text.
+    mislabeled: list[CitationMismatch] = Field(default_factory=list)

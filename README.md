@@ -39,7 +39,8 @@ suite (golden dataset + LLM judge).
 - **Tool-calling agent mode:** the LLM chooses its own tools (search, paper lookup,
   citations, references) for open-ended questions. Every paper it cites is checked against
   what the tools actually returned. The answer comes with a verified Sources list, and
-  unknown IDs are flagged. Answers render as Markdown with math (KaTeX), sanitized
+  unknown IDs are flagged. Citations whose title or year in the text doesn't match the
+  cited paper are flagged too. Answers render as Markdown with math (KaTeX), sanitized
   before display.
 - **Tracing (optional):** with [Langfuse](https://langfuse.com) keys set, every question
   becomes a trace: each step's inputs and outputs, LLM prompts, replies and token counts,
@@ -157,7 +158,7 @@ python main.py
 | Endpoint | Description |
 |---|---|
 | `POST /api/search` | Reading list + summary (JSON) |
-| `POST /api/agent` | Tool-calling agent answer (Markdown) + verified `sources` + `unverified_ids` |
+| `POST /api/agent` | Tool-calling agent answer (Markdown) + verified `sources` + `unverified_ids` + `mislabeled` |
 | `GET /api/search/stream?question=…` | Same as `/api/search`, streamed as SSE events (`step`, `result`, `failure`) |
 | `GET /api/agent/stream?question=…` | Agent, streamed |
 | `GET /health` | Health check |
@@ -256,7 +257,7 @@ tests/
 - [x] LangGraph orchestration of the search pipeline
 - [x] LangGraph agent (tool-calling loop as a graph)
 - [x] Agent history budget (keep long tool-calling runs under the model's request size limit)
-- [ ] Check that the title next to each cited ID matches that paper
+- [x] Check that the title and year next to each cited ID match that paper
 - [ ] Deep-research mode (planner + parallel sub-researchers)
 - [ ] Full-text RAG over open-access PDFs
 

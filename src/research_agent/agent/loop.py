@@ -33,7 +33,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
 
-from research_agent.agent.grounding import check_citations
+from research_agent.agent.grounding import check_citations, check_labels, describe_mismatch
 from research_agent.agent.history import estimate_tokens, fit_history
 from research_agent.agent.tools import TOOL_SCHEMAS, AgentTools
 from research_agent.config import Settings, get_settings
@@ -194,15 +194,27 @@ async def _node_ground(state: AgentState, runtime: Ctx) -> dict:
     answer = state["messages"][-1]["content"] or ""
     with observe("grounding check", input={"papers_seen": len(ctx.tools.seen)}) as obs:
         sources, unverified = check_citations(answer, ctx.tools.seen)
+        mislabeled = check_labels(answer, ctx.tools.seen)
         obs.update(
-            output={"verified": [p.title for p in sources], "unverified": unverified},
-            level="WARNING" if unverified else "DEFAULT",
+            output={
+                "verified": [p.title for p in sources],
+                "unverified": unverified,
+                "mislabeled": [m.model_dump() for m in mislabeled],
+            },
+            level="WARNING" if unverified or mislabeled else "DEFAULT",
         )
     ctx.on_step(
         f"Grounding check: {len(sources)} cited paper(s) verified, "
         f"{len(unverified)} unverified{' ' + ', '.join(unverified) if unverified else ''}"
+        + (f", {len(mislabeled)} mislabeled" if mislabeled else "")
     )
-    return {"result": AgentResult(answer=answer, sources=sources, unverified_ids=unverified)}
+    for m in mislabeled:
+        ctx.on_step(f"  ! {m.paper_id}: {describe_mismatch(m)}")
+    return {
+        "result": AgentResult(
+            answer=answer, sources=sources, unverified_ids=unverified, mislabeled=mislabeled
+        )
+    }
 
 
 async def _node_out_of_steps(state: AgentState, runtime: Ctx) -> dict:
@@ -279,6 +291,7 @@ async def run_tool_agent(
         # Scores make bad runs searchable in Langfuse (filter: unverified_citations > 0).
         score_trace("verified_citations", len(result.sources))
         score_trace("unverified_citations", len(result.unverified_ids))
+        score_trace("mislabeled_citations", len(result.mislabeled))
         if url := await current_trace_url():
             on_step(f"Trace: {url}")
         return result
