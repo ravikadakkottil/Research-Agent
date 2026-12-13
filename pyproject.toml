@@ -26,6 +26,7 @@ dependencies = [
     "langfuse>=5.2",
     "langgraph>=1.2",
     "itsdangerous>=2.1",
+    "python-multipart>=0.0.18",
     "pydantic>=2.7",
     "pydantic-settings>=2.4",
     "python-dotenv>=1.0",

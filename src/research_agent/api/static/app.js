@@ -60,6 +60,8 @@ function showHint() { $("mode-hint").textContent = HINTS[$("mode").value]; }
 
 function showLogin() {
   stopRun();
+  stopSpeaking();
+  stopRecording();
   state.user = null;
   $("app").hidden = true;
   $("login").hidden = false;
@@ -164,6 +166,8 @@ async function navigate(id) {
 }
 
 function newChat() {
+  stopSpeaking();
+  setVoiceStatus("");
   state.currentId = null;
   setHash(null);
   $("chat-title").textContent = "New chat";
@@ -188,6 +192,8 @@ async function openConversation(id) {
     newChat();  // deleted, or not yours (404)
     return;
   }
+  stopSpeaking();
+  setVoiceStatus("");
   state.currentId = id;
   setHash(id);
   $("chat-title").textContent = detail.conversation.title;
@@ -211,13 +217,181 @@ function renderMessage(m) {
     if (m.standalone) label.push(`follow-up searched as “${m.standalone}”`);
     let cards;
     try { cards = RENDERERS[m.mode](m.result); } catch { cards = [el("div", { class: "card" }, m.content)]; }
-    return el("div", { class: "msg assistant" }, el("span", { class: "meta label" }, label.join(" · ")), ...cards);
+    const head = el("div", { class: "msg-head" }, el("span", { class: "meta label" }, label.join(" · ")));
+    const convId = state.currentId;
+    if (tts.supported && m.id && convId) {
+      head.append(listenButton("🔊 Listen", async () => (await speechFor(convId, m.id)).summary));
+      if (m.mode === "deep") addSectionButtons(cards, m, convId);
+    }
+    return el("div", { class: "msg assistant" }, head, ...cards);
   }
   // failed / interrupted: the error text that was saved with the turn
   return el("div", { class: `msg assistant ${m.status}` },
     el("span", { class: "meta label" }, MODE_NAMES[m.mode] || ""),
     el("div", { class: "card" }, el("p", { class: "error answer" }, m.content)));
 }
+
+// --- voice: answers read aloud (the browser's own voice: free, no quota) --------
+//
+// The server prepares the text (/speech: citations, math and tables removed; deep reports
+// as a short summary + each section in full). The browser speaks it sentence by
+// sentence: long utterances get cut off in some browsers, and short ones can be stopped.
+
+const tts = { supported: "speechSynthesis" in window, button: null, voice: null };
+const speechCache = new Map();  // message id -> {summary, sections}: fetched once
+
+function pickVoice() {
+  const voices = speechSynthesis.getVoices().filter((v) => v.lang?.toLowerCase().startsWith("en"));
+  return voices.find((v) => /natural|neural|online|google/i.test(v.name))  // the better voices
+    || voices.find((v) => v.default) || voices[0] || null;
+}
+
+async function speechFor(convId, messageId) {
+  if (!speechCache.has(messageId)) {
+    speechCache.set(messageId, await api(`/api/conversations/${convId}/messages/${messageId}/speech`));
+  }
+  return speechCache.get(messageId);
+}
+
+function sentences(text) {
+  return (text.match(/[^.!?…]+[.!?…]+["')\]]*|[^.!?…]+$/g) || []).map((s) => s.trim()).filter(Boolean);
+}
+
+function stopSpeaking() {
+  if (!tts.supported) return;
+  const button = tts.button;
+  tts.button = null;  // first: the cancelled utterances' "end" events then find nothing to reset
+  speechSynthesis.cancel();
+  if (button) { button.textContent = button.dataset.label; button.classList.remove("playing"); }
+}
+
+// One button = one text to read. Pressing it again (or another one) stops the reading.
+function listenButton(label, getTexts, extraClass = "") {
+  const button = el("button", { class: `link listen ${extraClass}`, type: "button", "data-label": label }, label);
+  button.addEventListener("click", async () => {
+    const wasPlaying = tts.button === button;
+    stopSpeaking();
+    if (wasPlaying) return;
+    let texts;
+    try { texts = await getTexts(); } catch (err) {
+      if (!(err instanceof NotLoggedIn)) setVoiceStatus(`Couldn't prepare the answer for reading: ${err.message}`);
+      return;
+    }
+    const parts = texts.flatMap(sentences);
+    if (!parts.length) return;
+    tts.voice ||= pickVoice();
+    tts.button = button;
+    button.textContent = "⏹ Stop";
+    button.classList.add("playing");
+    parts.forEach((part, i) => {
+      const u = new SpeechSynthesisUtterance(part);
+      u.lang = "en";
+      u.rate = Number($("rate").value) || 1;
+      if (tts.voice) u.voice = tts.voice;
+      if (i === parts.length - 1) u.onend = () => { if (tts.button === button) stopSpeaking(); };
+      speechSynthesis.speak(u);
+    });
+  });
+  return button;
+}
+
+// Deep reports: a "▶ Read section" button on each section card (renderDeep returns the
+// intro card first, then one card per section, in report order).
+function addSectionButtons(cards, m, convId) {
+  (m.result.sections || []).forEach((s, i) => {
+    const card = cards[i + 1];
+    if (!card || !s.text) return;
+    card.prepend(listenButton("▶ Read section", async () => {
+      const spoken = (await speechFor(convId, m.id)).sections.find((x) => x.index === s.index);
+      return spoken ? [spoken.text] : [];
+    }, "section-listen"));
+  });
+}
+
+// --- voice: spoken questions (Groq Whisper on the server) ------------------------
+//
+// Click 🎤, speak, click ■ (or stop after 60 s). The clip goes to /api/transcribe and the
+// TEXT lands in the input box: check it, then press Send. Never sent automatically,
+// because a misheard term would waste a whole research run.
+
+const MAX_RECORDING_MS = 60_000;
+const rec = { recorder: null, chunks: [], timer: null };
+
+function setVoiceStatus(text, isError = false) {
+  $("voice-status").textContent = text;
+  $("voice-status").className = `meta voice-status${isError ? " error" : ""}`;
+}
+
+function setMic(mode) {  // idle | recording | busy
+  $("mic").textContent = mode === "recording" ? "■" : mode === "busy" ? "…" : "🎤";
+  $("mic").classList.toggle("recording", mode === "recording");
+  $("mic").disabled = mode === "busy";
+  $("mic").title = mode === "recording" ? "Stop recording" : "Speak your question (click again to stop)";
+}
+
+async function startRecording() {
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch {
+    setVoiceStatus("No microphone access: allow it in the browser (the icon in the address bar).", true);
+    return;
+  }
+  const type = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"]
+    .find((t) => MediaRecorder.isTypeSupported?.(t)) || "";
+  const recorder = new MediaRecorder(stream, type ? { mimeType: type } : {});
+  rec.chunks = [];
+  recorder.ondataavailable = (e) => { if (e.data.size) rec.chunks.push(e.data); };
+  recorder.onstop = () => {
+    stream.getTracks().forEach((t) => t.stop());  // the browser's "recording" dot goes off
+    clearInterval(rec.timer);
+    sendRecording(recorder.mimeType || type || "audio/webm");
+  };
+  recorder.start();
+  rec.recorder = recorder;
+  const started = Date.now();
+  setMic("recording");
+  setVoiceStatus("Listening… click ■ when you're done.");
+  rec.timer = setInterval(() => {
+    const ms = Date.now() - started;
+    setVoiceStatus(`Listening… ${Math.floor(ms / 1000)} s (click ■ when you're done)`);
+    if (ms >= MAX_RECORDING_MS) stopRecording();
+  }, 250);
+}
+
+function stopRecording() {
+  if (rec.recorder?.state === "recording") rec.recorder.stop();
+  rec.recorder = null;
+}
+
+async function sendRecording(mimeType) {
+  const blob = new Blob(rec.chunks, { type: mimeType });
+  rec.chunks = [];
+  if (blob.size < 1500) { setMic("idle"); setVoiceStatus("That was too short. Try again.", true); return; }
+  setMic("busy");
+  setVoiceStatus("Transcribing…");
+  const ext = mimeType.includes("mp4") ? "mp4" : mimeType.includes("ogg") ? "ogg" : "webm";
+  const form = new FormData();
+  form.append("audio", blob, `question.${ext}`);
+  if (state.currentId) form.append("conversation_id", state.currentId);  // hint words
+  try {
+    const response = await fetch("/api/transcribe", { method: "POST", body: form });
+    if (response.status === 401) { showLogin(); return; }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.detail || `HTTP ${response.status}`);
+    const q = $("question");
+    q.value = q.value.trim() ? `${q.value.trim()} ${data.text}` : data.text;
+    autoGrow();
+    q.focus();
+    setVoiceStatus("Check the text (edit it if a term was misheard), then press Send.");
+  } catch (err) {
+    setVoiceStatus(`Couldn't transcribe: ${err.message}`, true);
+  } finally {
+    setMic("idle");
+  }
+}
+
+$("mic").addEventListener("click", () => (rec.recorder ? stopRecording() : startRecording()));
 
 function pendingMessage(mode) {
   const status = el("summary", {}, `${MODE_NAMES[mode]} · running…`);
@@ -277,6 +451,7 @@ $("composer").addEventListener("submit", async (e) => {
   $("empty")?.remove();
 
   $("question").value = "";
+  setVoiceStatus("");
   autoGrow();
   $("thread").append(renderMessage({ role: "user", mode, content: question }));
   const pending = pendingMessage(mode);
@@ -337,6 +512,10 @@ function autoGrow() {
 }
 
 $("question").addEventListener("input", autoGrow);
+// A click anywhere in the input box (not on its buttons) puts the cursor in the text.
+document.querySelector(".input-box").addEventListener("click", (e) => {
+  if (!e.target.closest("button")) $("question").focus();
+});
 $("question").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
@@ -344,6 +523,7 @@ $("question").addEventListener("keydown", (e) => {
   }
 });
 $("mode").addEventListener("change", () => { storage.set("mode", $("mode").value); showHint(); });
+$("rate").addEventListener("change", () => storage.set("rate", $("rate").value));  // next reading
 $("new-chat").addEventListener("click", () => { closeMenu(); if (confirmLeave()) newChat(); });
 
 window.addEventListener("beforeunload", (e) => { if (state.run) { e.preventDefault(); e.returnValue = ""; } });
@@ -360,6 +540,14 @@ $("backdrop").addEventListener("click", closeMenu);
   const savedMode = storage.get("mode");
   if (savedMode && MODE_NAMES[savedMode]) $("mode").value = savedMode;
   showHint();
+  // Voice controls only where the browser can do them (no mic API -> no 🎤 button).
+  $("mic").hidden = !(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+  if (tts.supported) {
+    $("rate-box").hidden = false;
+    const savedRate = storage.get("rate");
+    if (savedRate && [...$("rate").options].some((o) => o.value === savedRate)) $("rate").value = savedRate;
+    speechSynthesis.addEventListener?.("voiceschanged", () => { tts.voice = pickVoice(); });
+  }
   const response = await fetch("/auth/me");
   if (response.ok) { state.user = await response.json(); await showApp(); } else showLogin();
 })();

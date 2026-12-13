@@ -100,6 +100,9 @@ def test_page_assets_are_served(client):
         response = client.get(asset)
         assert response.status_code == 200, asset
         assert len(response.text) > 100
+        # The browser must re-check each time, or an old app.js hides new buttons.
+        assert response.headers["cache-control"] == "no-cache", asset
+    assert client.get("/").headers["cache-control"] == "no-cache"
     assert client.get("/static/nope.js").status_code == 404
 
 

@@ -59,7 +59,11 @@ suite (golden dataset + LLM judge).
     instantly;
   - a mode picker next to the input;
   - follow-up questions use the conversation so far;
-  - live progress streamed over Server-Sent Events.
+  - live progress streamed over Server-Sent Events;
+  - voice: speak a question (Groq Whisper; the text lands in the input box so you can check it)
+    and listen to answers with the browser's own voice. Citations, formulas and table markup
+    are turned into readable sentences, and deep reports have a short spoken summary plus a
+    play button per section.
 - **HTTP API:** every mode is also available as a JSON or streaming endpoint, with
   interactive OpenAPI docs.
 - **Resilient and efficient:** async I/O, bounded concurrency, retries with backoff that
@@ -192,6 +196,10 @@ In the chat:
   the model's request limit.
 - **Old conversations** reopen instantly: each answer is stored with its full result.
 - **Stop** (or leaving the chat) cancels a running answer. The question stays in the history.
+- **🎤** records a question (up to 60 s), and **🔊 Listen** reads an answer aloud (speed picker in
+  the header). In a conversation, its recent questions and paper titles are sent to Whisper as
+  hints, so technical terms are recognized more reliably. The microphone needs a browser
+  with MediaRecorder support; reading aloud uses `speechSynthesis` (all modern browsers).
 
 ### API
 
@@ -212,6 +220,8 @@ In the chat:
 | `POST /auth/login` `{email}` | sign in with an email (sets a signed session cookie); `GET /auth/me`, `POST /auth/logout` |
 | `GET` / `POST /api/conversations` | list your conversations (newest first) / start one |
 | `GET` / `PATCH` / `DELETE /api/conversations/{id}` | a conversation with all its messages and results / rename / delete |
+| `POST /api/transcribe` (multipart: `audio`, optional `conversation_id`) | speech-to-text with Groq Whisper → `{text}` |
+| `GET /api/conversations/{id}/messages/{message_id}/speech` | an answer as speakable text: `summary` parts, and `sections` for deep reports |
 | `GET /api/conversations/{id}/stream?mode=search\|agent\|deep&question=…` | run one turn and save it. Follow-ups use the conversation: the agent reads the earlier turns and may cite their papers; pipeline and deep first rewrite a follow-up into a standalone question |
 
 > **Login is email only:** it identifies a user, it doesn't authenticate them. Anyone who
@@ -263,6 +273,9 @@ All settings live in `src/research_agent/config.py` and can be overridden in `.e
 | `CHAT_CONTEXT_ANSWER_CHARS` | `1000` | each recent answer's digest is shortened to this |
 | `CHAT_SUMMARY_ENABLED` | `true` | older turns are folded into a running summary (one small LLM call when a turn leaves the window); `false` = they're forgotten |
 | `CHAT_SUMMARY_WORDS` | `150` | length limit of that summary |
+| `STT_MODEL` | `whisper-large-v3-turbo` | speech-to-text model (Groq; has its own audio-seconds limit, separate from LLM tokens) |
+| `STT_LANGUAGE` | `en` | language of spoken questions |
+| `STT_MAX_UPLOAD_MB` | `5` | largest accepted recording |
 | `EUROPEPMC_ENABLED` | `true` | Europe PMC search for biomedical questions |
 | `EUROPEPMC_TIMEOUT_SECONDS` | `20` | time limit for that step (then OpenAlex only) |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | none | Langfuse project keys; tracing is on when both are set |
@@ -314,7 +327,8 @@ src/research_agent/
                                         budget, grounding
   chat/                                 chat store (SQLite), memory (summary + recent turns),
                                         follow-up context, one chat turn
-  api/                                  FastAPI app, chat routes, SSE streaming
+  voice/                                speech-to-text (Whisper), speakable text for answers
+  api/                                  FastAPI app, chat + voice routes, SSE streaming
   api/static/                           chat web page (HTML, CSS, result renderers, chat logic)
   evals/                                golden matching, LLM judge, metrics, runner
 evals/                                  golden dataset, eval + compare scripts, results

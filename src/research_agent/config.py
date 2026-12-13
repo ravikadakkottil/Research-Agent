@@ -198,6 +198,13 @@ class Settings(BaseSettings):
     chat_summary_enabled: bool = True  # False: older turns are simply forgotten
     chat_summary_words: int = 150  # the running summary's length limit (~200 tokens)
 
+    # Voice input (voice/): Groq Whisper. Its limits are separate from the LLM's tokens
+    # (free tier: 20 requests/min, 28,800 audio seconds/day).
+    stt_model: str = "whisper-large-v3-turbo"
+    stt_language: str = "en"  # telling Whisper the language is faster and more accurate
+    stt_max_upload_mb: float = 5.0  # a 60 s browser clip (Opus) is ~0.3-1 MB
+    stt_hint_chars: int = 600  # conversation terms sent as Whisper's hint (~224-token limit)
+
     @property
     def chat_db(self) -> Path:
         return self.chat_db_path or self.cache_dir / "chat.sqlite"
