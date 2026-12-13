@@ -33,6 +33,7 @@ class FakeGroq:
 
     async def create(self, **kwargs):
         self.calls += 1
+        self.last = kwargs
         return _Completion()
 
 
@@ -87,3 +88,20 @@ def test_different_prompt_is_a_cache_miss(tmp_path: Path, monkeypatch):
 
     asyncio.run(ask_two_questions())
     assert fake.calls == 2
+
+
+def test_reasoning_effort_is_sent_only_when_asked_and_is_part_of_the_cache_key(
+    tmp_path: Path, monkeypatch
+):
+    fake = FakeGroq()
+    monkeypatch.setattr(llm, "get_client", lambda: fake)
+    cache = ResponseCache(tmp_path / "llm.sqlite", ttl_seconds=60)
+
+    async def go():
+        await llm.ask_json("sys", "q", QueryPlan, cache=cache)
+        assert "reasoning_effort" not in fake.last  # default: the model decides
+        await llm.ask_json("sys", "q", QueryPlan, cache=cache, reasoning_effort="low")
+        assert fake.last["reasoning_effort"] == "low"
+
+    asyncio.run(go())
+    assert fake.calls == 2  # same prompt, different effort: not served from the cache

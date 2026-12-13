@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from research_agent.api import app as app_module
-from research_agent.chat import context, runner
+from research_agent.chat import context, memory, runner
 from research_agent.chat.context import (
     agent_history,
     build_context,
@@ -131,17 +131,32 @@ def test_context_pairs_answered_turns_and_skips_failed_ones(store):
     assert build_context(store.messages(conv.id), max_turns=1)[0].question == "q3"
 
 
-def test_deep_report_turns_use_the_report_text_and_its_sources():
+def test_deep_report_turns_are_a_compact_digest_with_the_report_sources():
     report = DeepReport(
         question="q",
         title="A review",
-        sections=[ReportSection(index=0, aspect="Core", question="s", text="X [W2766453196].")],
+        introduction="intro " * 500,  # long: not part of the digest
+        sections=[
+            ReportSection(
+                index=0,
+                aspect="Core",
+                question="s",
+                text="long text " * 300,
+                key_points=["GAT adds attention", "HAN extends it"],
+            ),
+            ReportSection(index=1, aspect="", question="Why?", text="Because [W2766453196]."),
+        ],
+        open_problems=["scaling"],
         sources=[GAT],
     )
-    turn = context.Turn(question="q", mode="deep", answer="", papers=[])
     answer, papers = context.answer_and_papers("deep", report.model_dump(mode="json"))
-    assert answer.startswith("# A review") and papers == [GAT]
-    assert turn.mode == "deep"
+    assert answer == (
+        "A review\n"
+        "- Core: GAT adds attention; HAN extends it\n"  # key points, not the long text
+        "- Why?: Because [W2766453196].\n"  # no key points: the start of the text
+        "Open problems: scaling"
+    )
+    assert papers == [GAT]
 
 
 def test_agent_gets_earlier_turns_as_messages_plus_their_papers():
@@ -156,6 +171,35 @@ def test_agent_gets_earlier_turns_as_messages_plus_their_papers():
     assert turn_for_llm(turns[0], 1000).count("[W") == 2
 
 
+def test_agent_history_starts_with_the_summary_and_papers_are_listed_once():
+    turns = [
+        context.Turn(question="q1", mode="agent", answer="a1", papers=[GAT, HAN]),
+        context.Turn(question="q2", mode="agent", answer="a2", papers=[GAT]),
+    ]
+    history = agent_history(turns, 100, summary="The user studies GAT.")
+    assert history[0] == {
+        "role": "system",
+        "content": "Summary of the earlier conversation: The user studies GAT.",
+    }
+    assert [m["role"] for m in history[1:]] == ["user", "assistant", "user", "assistant"]
+    assert known_papers(turns) == [GAT, HAN]  # GAT once
+
+
+def test_rewrite_runs_with_only_a_summary_and_sends_it(monkeypatch):
+    sent = {}
+
+    async def fake(system, user, schema, **kw):
+        sent.update(json.loads(user))
+        return schema(question="limitations of graph attention networks")
+
+    monkeypatch.setattr(context, "ask_json", fake)
+    out = asyncio.run(
+        rewrite_followup("and its limits?", [], answer_chars=100, summary="About GAT.")
+    )
+    assert out == "limitations of graph attention networks"
+    assert sent["summary_of_older_turns"] == "About GAT." and sent["earlier_turns"] == []
+
+
 def test_rewrite_is_skipped_without_earlier_turns(monkeypatch):
     async def must_not_call(*a, **k):
         raise AssertionError("no LLM call for a first message")
@@ -167,7 +211,7 @@ def test_rewrite_is_skipped_without_earlier_turns(monkeypatch):
 def test_rewrite_sends_the_shortened_turns_and_the_new_message(monkeypatch):
     sent = {}
 
-    async def fake(system, user, schema, *, cache=None, model=None):
+    async def fake(system, user, schema, **kw):
         sent.update(json.loads(user))
         return schema(question="  limitations of   graph attention networks ")
 
@@ -194,7 +238,7 @@ class Modes:
         monkeypatch.setattr(runner, "run_paper_search", self.search)
         monkeypatch.setattr(runner, "run_deep_research", self.deep)
 
-        async def rewrite(system, user, schema, *, cache=None, model=None):
+        async def rewrite(system, user, schema, **kw):
             self.calls.append(("rewrite", json.loads(user)))
             return schema(question="standalone: " + json.loads(user)["new_message"])
 
@@ -222,9 +266,9 @@ class Modes:
         return DeepReport(question=question, title="Deep title", sections=[], sources=[HAN])
 
 
-def turn(store, user, conv, mode, text, **kw):
+def turn(store, user, conv, mode, text, settings=None, **kw):
     steps: list[str] = []
-    settings = Settings(chat_context_turns=3, chat_context_answer_chars=200)
+    settings = settings or Settings(chat_context_turns=3, chat_context_answer_chars=200)
     out = asyncio.run(
         runner.run_turn(
             store, user.id, conv, mode, text, settings=settings, on_step=steps.append, **kw
@@ -311,6 +355,166 @@ def test_cancelled_turn_is_saved_as_interrupted(store, monkeypatch):
     asyncio.run(go())
     last = store.messages(conv.id)[-1]
     assert (last.status, last.content) == ("interrupted", runner.INTERRUPTED)
+
+
+# --- memory: running summary of older turns ----------------------------------------------
+
+
+class FakeSummarizer:
+    """Stands in for the summary LLM call; records what it was sent."""
+
+    def __init__(self, monkeypatch, fail: Exception | None = None):
+        self.calls: list[dict] = []
+        self.fail = fail
+        monkeypatch.setattr(memory, "ask_json", self)
+
+    async def __call__(self, system, user, schema, **kw):
+        payload = json.loads(user)
+        self.calls.append(payload)
+        assert kw.get("reasoning_effort") == "low"  # a small job: little reasoning needed
+        if self.fail:
+            raise self.fail
+        questions = [t["question"] for t in payload["older_turns"]]
+        return schema(summary="|".join(filter(None, [payload["current_summary"], *questions])))
+
+
+def _agent_turns(store, n):
+    papers = [GAT, HAN]
+    return _conversation(
+        store,
+        *[
+            (f"q{i}", "agent", "ok", agent_payload(f"a{i}", [papers[i % 2]]))
+            for i in range(1, n + 1)
+        ],
+    )
+
+
+def build(store, conv, steps=None, **settings):
+    s = Settings(**{"chat_context_turns": 2, **settings})
+    return asyncio.run(
+        memory.build_memory(
+            store,
+            conv.id,
+            store.messages(conv.id),
+            settings=s,
+            on_step=(steps.append if steps is not None else lambda _: None),
+        )
+    )
+
+
+def test_turns_leaving_the_window_are_folded_into_the_summary(store, monkeypatch):
+    llm = FakeSummarizer(monkeypatch)
+    _, conv = _agent_turns(store, 4)
+    steps: list[str] = []
+    mem = build(store, conv, steps)
+
+    assert [t["question"] for t in llm.calls[0]["older_turns"]] == ["q1", "q2"]
+    assert llm.calls[0]["current_summary"] is None
+    assert mem.summary == "q1|q2"
+    assert [t.question for t in mem.recent] == ["q3", "q4"]  # kept as digests
+    assert mem.papers == [HAN, GAT]  # every turn's papers, each once
+    summary, through = store.get_memory(conv.id)
+    assert summary == mem.summary and through == mem.recent[0].message_id - 2  # q2's answer
+    assert steps == ["Updating the conversation summary with 2 older turn(s)..."]
+
+
+def test_only_new_older_turns_are_folded_and_a_short_chat_needs_no_call(store, monkeypatch):
+    llm = FakeSummarizer(monkeypatch)
+    _, conv = _agent_turns(store, 2)
+    assert build(store, conv).summary is None and llm.calls == []  # everything is recent
+
+    store.add_message(conv.id, "user", "q3", mode="agent")
+    store.add_message(conv.id, "assistant", "a", mode="agent", result=agent_payload("a3", []))
+    first = build(store, conv)
+    again = build(store, conv)  # nothing new left the window: no second call
+    assert len(llm.calls) == 1 and first.summary == again.summary == "q1"
+
+    store.add_message(conv.id, "user", "q4", mode="agent")
+    store.add_message(conv.id, "assistant", "a", mode="agent", result=agent_payload("a4", []))
+    assert build(store, conv).summary == "q1|q2"  # only q2 was sent the second time
+    assert [t["question"] for t in llm.calls[1]["older_turns"]] == ["q2"]
+    assert llm.calls[1]["current_summary"] == "q1"
+
+
+def test_many_older_turns_are_folded_in_batches(store, monkeypatch):
+    llm = FakeSummarizer(monkeypatch)
+    _, conv = _agent_turns(store, 9)  # 7 older turns, e.g. an old chat after this upgrade
+    build(store, conv)
+    assert [len(c["older_turns"]) for c in llm.calls] == [3, 3, 1]
+
+
+def test_a_failed_summary_keeps_the_old_one_and_catches_up_later(store, monkeypatch):
+    FakeSummarizer(monkeypatch, fail=ValueError("bad json"))
+    _, conv = _agent_turns(store, 3)
+    steps: list[str] = []
+    mem = build(store, conv, steps)
+    assert mem.summary is None and [t.question for t in mem.recent] == ["q2", "q3"]
+    assert "Couldn't update the conversation summary (ValueError: bad json)" in steps[-1]
+    assert store.get_memory(conv.id) == (None, 0)  # not marked as done
+
+    llm = FakeSummarizer(monkeypatch)
+    assert build(store, conv).summary == "q1" and len(llm.calls) == 1  # retried
+
+
+def test_summary_can_be_turned_off(store, monkeypatch):
+    llm = FakeSummarizer(monkeypatch)
+    _, conv = _agent_turns(store, 4)
+    mem = build(store, conv, chat_summary_enabled=False)
+    assert mem.summary is None and len(mem.recent) == 2 and llm.calls == []
+    assert mem.papers == [HAN, GAT]  # papers are still remembered
+
+
+def test_summary_length_is_enforced():
+    assert memory._limit_words("one  two\nthree", 5) == "one two three"
+    assert memory._limit_words("w " * 100, 10) == "w " * 10 + "…"
+
+
+def test_long_chat_agent_follow_up_gets_the_summary_and_all_papers(store, monkeypatch):
+    modes = Modes(monkeypatch)
+    FakeSummarizer(monkeypatch)
+    me = store.get_or_create_user("me@example.com")
+    conv = store.create_conversation(me.id)
+    settings = Settings(chat_context_turns=2, chat_context_answer_chars=200)
+    turn(store, me, conv, "deep", "CRISPR delivery", settings)  # cites HAN
+    turn(store, me, conv, "agent", "what is GAT?", settings)  # cites GAT
+    turn(store, me, conv, "agent", "and its variants?", settings)
+    _, steps = turn(store, me, conv, "agent", "compare the first two", settings)
+
+    _, call = modes.calls[-1]
+    assert call["history"][0]["role"] == "system"
+    assert "CRISPR delivery" in call["history"][0]["content"]  # turn 1 lives on as a summary
+    assert [m["content"] for m in call["history"] if m["role"] == "user"] == [
+        "what is GAT?",
+        "and its variants?",
+    ]
+    assert call["known"] == [HAN, GAT]  # the deep report's paper is still known
+    assert any("Updating the conversation summary" in s for s in steps)
+
+
+def test_an_existing_database_gets_the_memory_columns(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "old.sqlite"
+    old = sqlite3.connect(path)  # the schema before the memory columns existed
+    old.executescript(
+        "CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE,"
+        " created_at TEXT NOT NULL);"
+        "CREATE TABLE conversations (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL,"
+        " title TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);"
+        "INSERT INTO users VALUES (1, 'me@example.com', 'x');"
+        "INSERT INTO conversations VALUES ('abc', 1, 'Old chat', 'x', 'x');"
+    )
+    old.commit()
+    old.close()
+
+    s = ChatStore(path)
+    assert s.get_memory("abc") == (None, 0)  # the old conversation got the columns
+    before = s.get_conversation(1, "abc")
+    s.set_memory("abc", "summary", 7)
+    assert s.get_memory("abc") == ("summary", 7)
+    assert s.get_conversation(1, "abc").updated_at == before.updated_at  # not "activity"
+    s.close()
+    ChatStore(path).close()  # opening again: migration runs once, no error
 
 
 # --- HTTP ----------------------------------------------------------------------------------

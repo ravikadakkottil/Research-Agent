@@ -164,6 +164,11 @@ class Settings(BaseSettings):
     # limit (8000 for gpt-oss-20b) with a 413, and the reply needs room too. Over budget,
     # older tool results are shortened; if that's not enough, the agent wraps up.
     agent_max_input_tokens: int = 5000
+    # gpt-oss is a reasoning model: its hidden "thinking" counts as OUTPUT tokens. A step
+    # that thinks past this cap ends with no answer at all (seen live: 2048 tokens, all
+    # reasoning, empty answer). The agent then retries the step with low reasoning effort.
+    # Input + this stays under the 8000-token request limit.
+    agent_max_output_tokens: int = 2048
 
     # --- Deep research ----------------------------------------------------------
     # The question is split into this many sub-questions (at most), each researched by
@@ -185,9 +190,13 @@ class Settings(BaseSettings):
     # <cache_dir>/session.key, so logins survive a server restart.
     session_secret: SecretStr | None = None
     session_days: int = 30
-    # Follow-ups: how much of the conversation a new question gets as context.
-    chat_context_turns: int = 3  # earlier question/answer pairs
-    chat_context_answer_chars: int = 1500  # each earlier answer shortened to this
+    # Follow-ups: what a new question gets to know about the conversation (chat/memory.py):
+    # a running summary of the older turns + the last few turns as compact digests.
+    # Sized for the agent: its whole request (memory + tool results) is ~5000 tokens.
+    chat_context_turns: int = 2  # recent question/answer pairs kept as digests
+    chat_context_answer_chars: int = 1000  # each recent answer's digest shortened to this
+    chat_summary_enabled: bool = True  # False: older turns are simply forgotten
+    chat_summary_words: int = 150  # the running summary's length limit (~200 tokens)
 
     @property
     def chat_db(self) -> Path:

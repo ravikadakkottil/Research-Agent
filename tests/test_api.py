@@ -84,6 +84,14 @@ def test_index_serves_web_page(client):
     assert "Research Agent" in response.text
 
 
+def test_an_empty_model_answer_is_a_502_with_its_explanation():
+    from research_agent.api.streaming import to_http_error
+    from research_agent.llm import EmptyAnswerError
+
+    error = to_http_error(EmptyAnswerError("The model wrote no answer."))
+    assert (error.status_code, error.detail) == (502, "The model wrote no answer.")
+
+
 def test_page_assets_are_served(client):
     """index.html loads its CSS and scripts from /static; every one must exist."""
     page = client.get("/").text

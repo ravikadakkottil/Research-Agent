@@ -227,8 +227,8 @@ FOLLOWUP_REWRITE_PROMPT = """
 You turn a follow-up message in a research conversation into ONE standalone research
 question that a paper-search system can run without seeing the conversation.
 
-You receive the earlier turns (questions, shortened answers, papers they cited) and the
-new message.
+You receive a summary of the older part of the conversation (may be null), the most
+recent turns (questions, shortened answers, papers they cited) and the new message.
 
 Return ONLY JSON with this exact shape:
 {
@@ -241,6 +241,33 @@ Rules:
 - Keep the user's intent and any time range they state ("since 2020") word for word.
 - If the new message is already a standalone question (a new topic), return it unchanged.
 - Don't answer the question and don't add topics the user didn't ask about.
+""".strip()
+
+
+# Chat memory: folds turns that leave the recent window into a running summary.
+# {words} is filled in by chat/memory.py.
+CONVERSATION_SUMMARY_PROMPT = """
+You keep a running summary of a research conversation, so that later questions can be
+understood without the full history.
+
+You receive the current summary (null at first) and one or more older turns (question,
+shortened answer, papers it cited). Merge them into ONE updated summary.
+
+Return ONLY JSON with this exact shape:
+{{
+  "summary": string  // at most {words} words, plain text, third person ("The user ...")
+}}
+
+Keep, in this order of importance:
+1. Who the user is and what they want, if they said so ("a data scientist moving into
+   immunotherapy response prediction").
+2. The topics asked about, and constraints they set (years, fields, methods, scope).
+3. The main conclusions of the answers, in a few words each.
+4. The most important papers by short title and year ("Graph Attention Networks, 2017").
+   Never write paper IDs such as W123.
+
+Drop details, numbers and anything the user is unlikely to refer back to. If the turns
+add nothing new, return the current summary unchanged.
 """.strip()
 
 

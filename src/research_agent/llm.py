@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 from functools import lru_cache
-from typing import Any, TypeVar
+from typing import Any, Literal, TypeVar
 
 from groq import APIStatusError, AsyncGroq, BadRequestError
 from pydantic import BaseModel, ValidationError
@@ -28,6 +28,17 @@ T = TypeVar("T", bound=BaseModel)
 
 class LLMOutputError(RuntimeError):
     """The LLM replied, but not in the shape we asked for."""
+
+
+class EmptyAnswerError(RuntimeError):
+    """The model wrote no answer at all (it spent its output budget on reasoning)."""
+
+
+# gpt-oss models take reasoning_effort: "low" | "medium" | "high" (default: medium).
+# Their hidden reasoning counts as output tokens. Small, well-defined JSON jobs
+# (summaries, rewrites) don't need much of it: "low" is faster, cheaper, and less
+# likely to end with an empty reply.
+ReasoningEffort = Literal["low", "medium", "high"]
 
 
 _RETRY_IN = re.compile(r"try again in ([0-9hms.]+)")
@@ -92,6 +103,7 @@ async def ask_json(
     *,
     cache: ResponseCache | None = None,
     model: str | None = None,
+    reasoning_effort: ReasoningEffort | None = None,
 ) -> T:
     """
     One LLM call that must return JSON matching `schema`.
@@ -103,22 +115,23 @@ async def ask_json(
 
     With `cache`: identical (model, temperature, prompts, schema) -> stored answer.
     `model` overrides settings.llm_model (e.g. a stronger model for eval judging).
+    `reasoning_effort` None = the model's default (only set for small, simple jobs).
     """
     settings = get_settings()
     model = model or settings.llm_model
 
     key = None
     if cache:
-        key = ResponseCache.make_key(
-            "llm",
-            {
-                "model": model,
-                "temperature": settings.llm_temperature,
-                "system": system_prompt,
-                "user": user_prompt,
-                "schema": schema.__name__,
-            },
-        )
+        params = {
+            "model": model,
+            "temperature": settings.llm_temperature,
+            "system": system_prompt,
+            "user": user_prompt,
+            "schema": schema.__name__,
+        }
+        if reasoning_effort:  # only then: existing cache entries keep their keys
+            params["reasoning_effort"] = reasoning_effort
+        key = ResponseCache.make_key("llm", params)
         if (hit := cache.get(key)) is not None:
             # Still traced, so the trace shows WHAT the plan/summary was.
             with observe(
@@ -137,7 +150,9 @@ async def ask_json(
     attempts = 1 + settings.llm_json_retries
     for attempt in range(1, attempts + 1):
         try:
-            result = await _complete_json(system_prompt, user_prompt, schema, model, settings)
+            result = await _complete_json(
+                system_prompt, user_prompt, schema, model, settings, reasoning_effort
+            )
             break
         except LLMOutputError:
             if attempt == attempts:
@@ -149,17 +164,23 @@ async def ask_json(
 
 
 async def _complete_json(
-    system_prompt: str, user_prompt: str, schema: type[T], model: str, settings: Settings
+    system_prompt: str,
+    user_prompt: str,
+    schema: type[T],
+    model: str,
+    settings: Settings,
+    reasoning_effort: ReasoningEffort | None = None,
 ) -> T:
     """One attempt. Bad output -> LLMOutputError (worth retrying); other errors as-is."""
     messages = _messages(system_prompt, user_prompt)
+    extra: dict[str, Any] = {"reasoning_effort": reasoning_effort} if reasoning_effort else {}
     # A "generation" observation: Langfuse shows prompt, reply, model, tokens, latency.
     # A failed attempt is marked ERROR, so retries are visible in the trace.
     with observe(
         f"llm: {schema.__name__}",
         as_type="generation",
         model=model,
-        model_parameters={"temperature": settings.llm_temperature},
+        model_parameters={"temperature": settings.llm_temperature, **extra},
         input=messages,
     ) as gen:
         try:
@@ -168,6 +189,7 @@ async def _complete_json(
                 messages=messages,
                 response_format={"type": "json_object"},
                 temperature=settings.llm_temperature,
+                **extra,
             )
         except BadRequestError as exc:
             if "json_validate_failed" in str(exc):

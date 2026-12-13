@@ -18,6 +18,7 @@ import pytest
 from research_agent.agent import loop
 from research_agent.agent.history import estimate_tokens, shorten_tool_result
 from research_agent.config import Settings
+from research_agent.llm import EmptyAnswerError
 from research_agent.models import Paper
 from research_agent.prompts import AGENT_FINISH_PROMPT, AGENT_PROMPT
 from tests.test_agent_grounding import FakeOpenAlex
@@ -83,6 +84,28 @@ def run(question: str, **kw):
         loop.run_tool_agent(question, on_step=steps.append, settings=kw.pop("s", settings()))
     )
     return result, steps
+
+
+def test_empty_reply_is_retried_with_low_reasoning_effort(fake_llm):
+    """Seen live: all 2048 output tokens went to hidden reasoning -> no text, no tool call."""
+    empty = reply("")
+    empty.choices[0].finish_reason = "length"
+    llm = fake_llm([empty, reply("GAT [W2766453196] compared with ...")])
+    result, steps = run("compare the first paper with the newest one")
+
+    assert result.answer == "GAT [W2766453196] compared with ..."
+    first, second = llm.requests
+    assert "reasoning_effort" not in first  # the model's default effort first
+    assert second["reasoning_effort"] == "low"
+    assert first["max_completion_tokens"] == second["max_completion_tokens"] == 2048
+    assert any(s.startswith("The model wrote no answer (stopped: length;") for s in steps)
+
+
+def test_empty_reply_twice_is_an_error_not_a_blank_answer(fake_llm):
+    llm = fake_llm([reply(None)])  # always empty
+    with pytest.raises(EmptyAnswerError, match="wrote no answer"):
+        run("compare everything")
+    assert len(llm.requests) == 2  # the original + one low-effort retry, no more
 
 
 def test_tool_call_then_grounded_answer(fake_llm):
@@ -151,7 +174,7 @@ def test_follow_up_sees_the_conversation_and_its_known_papers(fake_llm):
     assert sent[1:3] == history and sent[3]["content"] == "explain it simply"
     assert [p.title for p in result.sources] == ["Graph Attention Networks"]  # verified
     assert result.unverified_ids == []
-    assert steps[0] == "Conversation context: 1 earlier turn(s), 1 known paper(s)"
+    assert steps[0] == "Conversation context: 1 recent turn(s), 1 known paper(s)"
 
 
 def test_answer_citations_are_normalized(fake_llm):

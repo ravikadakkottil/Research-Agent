@@ -23,7 +23,7 @@ from fastapi.responses import StreamingResponse
 from research_agent.api.schemas import ErrorBody
 from research_agent.config import Settings
 from research_agent.deep import DeepResearchError
-from research_agent.llm import LLMOutputError, describe_llm_limit
+from research_agent.llm import EmptyAnswerError, LLMOutputError, describe_llm_limit
 from research_agent.sources.openalex import OpenAlexClient, OpenAlexRateLimitError
 
 logger = logging.getLogger(__name__)
@@ -59,7 +59,7 @@ def to_http_error(exc: Exception) -> HTTPException:
         # 429 = try again later; 413 = this question needs too much, narrow it down
         status = 429 if getattr(exc, "status_code", None) == 429 else 413
         return HTTPException(status_code=status, detail=message)
-    if isinstance(exc, DeepResearchError):  # every sub-question failed (detail says why)
+    if isinstance(exc, DeepResearchError | EmptyAnswerError):  # the message says why
         return HTTPException(status_code=502, detail=str(exc))
     logger.exception("Unhandled error", exc_info=exc)
     return HTTPException(status_code=500, detail=f"{type(exc).__name__}: {exc}")

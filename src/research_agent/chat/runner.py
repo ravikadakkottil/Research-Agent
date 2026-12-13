@@ -1,9 +1,10 @@
 """
-One chat turn: save the question, run the chosen mode with the conversation context,
+One chat turn: save the question, run the chosen mode with the conversation's memory,
 save the answer.
 
-    store.messages(conv)  ->  build_context  ->  agent: history + known papers
-                                                 pipeline / deep: rewrite_followup
+    store.messages(conv) -> build_memory (summary of older turns + recent digests + papers)
+        -> agent: history + known papers
+           pipeline / deep: rewrite_followup
     -> run the mode -> store the assistant message (with the full result JSON)
 
 The outcome is ALWAYS saved, so a conversation never silently loses a question:
@@ -25,7 +26,8 @@ from typing import Any
 from research_agent.agent.loop import run_tool_agent
 from research_agent.api.schemas import AgentAnswer
 from research_agent.cache import ResponseCache
-from research_agent.chat.context import agent_history, build_context, known_papers, rewrite_followup
+from research_agent.chat.context import agent_history, rewrite_followup
+from research_agent.chat.memory import Memory, build_memory
 from research_agent.chat.store import ChatStore, Conversation, Message, Mode, title_from
 from research_agent.config import Settings
 from research_agent.deep import run_deep_research
@@ -38,19 +40,22 @@ INTERRUPTED = "Interrupted: stopped (Stop, or the page was left) before the answ
 
 
 async def _standalone(
-    text: str, turns: list, settings: Settings, on_step: Callable[[str], None]
+    text: str,
+    memory: Memory,
+    settings: Settings,
+    on_step: Callable[[str], None],
+    cache: ResponseCache | None,
 ) -> str | None:
     """Pipeline / deep take one question: rewrite a follow-up. None = not a follow-up."""
-    if not turns:
+    if memory.empty:
         return None
-    cache: ResponseCache | None = create_llm_cache(settings)
-    try:
-        question = await rewrite_followup(
-            text, turns, answer_chars=settings.chat_context_answer_chars, cache=cache
-        )
-    finally:
-        if cache:
-            cache.close()
+    question = await rewrite_followup(
+        text,
+        memory.recent,
+        answer_chars=settings.chat_context_answer_chars,
+        summary=memory.summary,
+        cache=cache,
+    )
     if question != text:
         on_step(f"Follow-up rewritten as a standalone question: {question}")
     return question
@@ -59,11 +64,12 @@ async def _standalone(
 async def _run_mode(
     mode: Mode,
     text: str,
-    turns: list,
+    memory: Memory,
     *,
     settings: Settings,
     client: OpenAlexClient | None,
     on_step: Callable[[str], None],
+    cache: ResponseCache | None,
 ) -> tuple[str | None, str, dict[str, Any]]:
     """(standalone question or None, answer text for the message row, result JSON)."""
     if mode == "agent":
@@ -71,13 +77,15 @@ async def _run_mode(
             text,
             on_step=on_step,
             settings=settings,
-            history=agent_history(turns, settings.chat_context_answer_chars),
-            known_papers=known_papers(turns),
+            history=agent_history(
+                memory.recent, settings.chat_context_answer_chars, summary=memory.summary
+            ),
+            known_papers=memory.papers,
         )
         payload = AgentAnswer(question=text, **result.model_dump()).model_dump(mode="json")
         return None, result.answer, payload
 
-    standalone = await _standalone(text, turns, settings, on_step)
+    standalone = await _standalone(text, memory, settings, on_step, cache)
     question = standalone or text
     if mode == "deep":
         report = await run_deep_research(
@@ -101,22 +109,41 @@ async def run_turn(
 ) -> dict[str, Any]:
     """Run one message; returns {"conversation", "user_message", "message"} as JSON."""
     earlier = store.messages(conversation.id)
-    turns = build_context(earlier, max_turns=settings.chat_context_turns)
     if not earlier and conversation.title == "New chat":  # named after its first question
         store.rename_conversation(user_id, conversation.id, title_from(text))
     user_message = store.add_message(conversation.id, "user", text, mode=mode)
 
+    cache: ResponseCache | None = create_llm_cache(settings)  # summary + rewrite calls
     try:
         with trace(
             "chat turn",
-            input={"mode": mode, "message": text, "earlier_turns": len(turns)},
+            input={"mode": mode, "message": text},
             session_id=conversation.id,  # one Langfuse session per conversation
             metadata={"mode": mode},
         ) as root:
-            standalone, answer, payload = await _run_mode(
-                mode, text, turns, settings=settings, client=client, on_step=on_step
+            memory = await build_memory(
+                store, conversation.id, earlier, settings=settings, on_step=on_step, cache=cache
             )
-            root.update(output={"standalone": standalone, "answer": answer[:500]})
+            standalone, answer, payload = await _run_mode(
+                mode,
+                text,
+                memory,
+                settings=settings,
+                client=client,
+                on_step=on_step,
+                cache=cache,
+            )
+            root.update(
+                output={
+                    "memory": {
+                        "summary": memory.summary,
+                        "recent_turns": len(memory.recent),
+                        "known_papers": len(memory.papers),
+                    },
+                    "standalone": standalone,
+                    "answer": answer[:500],
+                }
+            )
     except asyncio.CancelledError:  # the browser left: keep the question, mark it
         store.add_message(
             conversation.id, "assistant", INTERRUPTED, mode=mode, status="interrupted"
@@ -128,6 +155,9 @@ async def run_turn(
             conversation.id, "assistant", f"Failed: {error}", mode=mode, status="failed"
         )
         raise
+    finally:
+        if cache:
+            cache.close()
 
     message: Message = store.add_message(
         conversation.id, "assistant", answer, mode=mode, standalone=standalone, result=payload

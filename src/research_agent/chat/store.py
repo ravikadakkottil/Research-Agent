@@ -2,7 +2,8 @@
 Chat storage: users, conversations, messages, in one local SQLite file.
 
     users          id, email (unique, lowercase), created_at
-    conversations  id (random hex), user_id, title, created_at, updated_at
+    conversations  id (random hex), user_id, title, created_at, updated_at,
+                   summary, summary_through   (chat memory, see memory.py)
     messages       id, conversation_id, role, mode, content, standalone, status,
                    result_json, created_at
 
@@ -48,7 +49,9 @@ CREATE TABLE IF NOT EXISTS conversations (
     user_id INTEGER NOT NULL REFERENCES users(id),
     title TEXT NOT NULL,
     created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    summary TEXT,
+    summary_through INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS conversations_by_user ON conversations(user_id, updated_at);
 CREATE TABLE IF NOT EXISTS messages (
@@ -64,6 +67,15 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 CREATE INDEX IF NOT EXISTS messages_by_conversation ON messages(conversation_id, id);
 """
+
+# Columns added after the first release. CREATE TABLE IF NOT EXISTS doesn't touch an
+# existing table, so an older chat.sqlite gets them with ALTER TABLE (a tiny migration).
+_ADDED_COLUMNS = {
+    "conversations": {
+        "summary": "TEXT",
+        "summary_through": "INTEGER NOT NULL DEFAULT 0",
+    },
+}
 
 
 class User(BaseModel):
@@ -116,6 +128,14 @@ class ChatStore:
         self._lock = threading.Lock()
         with self._lock, self._db:
             self._db.executescript(_SCHEMA)
+            self._migrate()
+
+    def _migrate(self) -> None:
+        for table, columns in _ADDED_COLUMNS.items():
+            existing = {row["name"] for row in self._db.execute(f"PRAGMA table_info({table})")}
+            for name, definition in columns.items():
+                if name not in existing:
+                    self._db.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
 
     def close(self) -> None:
         self._db.close()
@@ -183,6 +203,22 @@ class ChatStore:
             "DELETE FROM conversations WHERE id = ? AND user_id = ?", (conv_id, user_id)
         )
         return cur.rowcount == 1  # its messages go with it (ON DELETE CASCADE)
+
+    # --- memory (running summary of older turns) -------------------------------------------
+
+    def get_memory(self, conv_id: str) -> tuple[str | None, int]:
+        """(summary, id of the last assistant message folded into it; 0 = none yet)."""
+        rows = self._query(
+            "SELECT summary, summary_through FROM conversations WHERE id = ?", (conv_id,)
+        )
+        return (rows[0]["summary"], rows[0]["summary_through"]) if rows else (None, 0)
+
+    def set_memory(self, conv_id: str, summary: str, through: int) -> None:
+        # Not updated_at: a summary isn't activity; the conversation shouldn't move up.
+        self._write(
+            "UPDATE conversations SET summary = ?, summary_through = ? WHERE id = ?",
+            (summary, through, conv_id),
+        )
 
     # --- messages ------------------------------------------------------------------------
 

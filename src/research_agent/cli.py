@@ -30,7 +30,7 @@ from research_agent.cache import ResponseCache
 from research_agent.config import Settings, get_settings
 from research_agent.deep import DeepResearchError, deep_graph, run_deep_research
 from research_agent.embeddings import EmbeddingError
-from research_agent.llm import LLMOutputError, describe_llm_limit
+from research_agent.llm import EmptyAnswerError, LLMOutputError, describe_llm_limit
 from research_agent.pipeline import run_paper_search, search_graph
 from research_agent.sources.openalex import OpenAlexRateLimitError
 from research_agent.tracing import flush_tracing
@@ -159,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
     except LLMOutputError as exc:
         print(f"\nThe LLM returned an unexpected format. Try again.\n{exc}")
         return 1
-    except DeepResearchError as exc:
+    except (DeepResearchError, EmptyAnswerError) as exc:
         print(f"\n{exc}")
         return 1
     except APIStatusError as exc:  # Groq refused the request

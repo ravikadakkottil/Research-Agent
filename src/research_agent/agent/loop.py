@@ -42,13 +42,17 @@ from research_agent.agent.grounding import (
 from research_agent.agent.history import estimate_tokens, fit_history
 from research_agent.agent.tools import TOOL_SCHEMAS, AgentTools
 from research_agent.config import Settings, get_settings
-from research_agent.llm import get_client, usage_details
+from research_agent.llm import EmptyAnswerError, get_client, usage_details
 from research_agent.models import AgentResult, Paper
 from research_agent.prompts import AGENT_FINISH_PROMPT, AGENT_PROMPT
 from research_agent.sources.openalex import create_openalex_client
 from research_agent.tracing import current_trace_url, observe, score_trace, trace
 
 PREVIEW_CHARS = 400
+EMPTY_ANSWER_MESSAGE = (
+    "The model used its whole output budget reasoning and wrote no answer, even on a "
+    "retry. Try again, or ask a narrower question."
+)
 STOPPED_ANSWER = (
     "Stopped: reached MAX_AGENT_STEPS without a final answer. "
     "Try a narrower question, or raise MAX_AGENT_STEPS in .env."
@@ -117,27 +121,61 @@ def _fitted(state: AgentState, ctx: AgentContext, *, keep_latest: bool) -> list[
     return sent
 
 
+def _is_empty(message: dict[str, Any]) -> bool:
+    """Neither a tool call nor any answer text: the model said nothing."""
+    return not message.get("tool_calls") and not (message.get("content") or "").strip()
+
+
 async def _call_llm(
     ctx: AgentContext, name: str, messages: list[dict], *, tool_choice: str
 ) -> dict[str, Any]:
+    """
+    One agent LLM call. If the reply is EMPTY, ask once more with low reasoning effort.
+
+    gpt-oss "thinks" before answering, and the thinking counts as output tokens. On a
+    question that needs a lot of it, all of agent_max_output_tokens can go to thinking:
+    the reply then has no tool call and no text. Asking again with
+    reasoning_effort="low" leaves room for the actual answer.
+    """
     s = ctx.settings
-    with observe(
-        name,
-        as_type="generation",
-        model=s.llm_model,
-        model_parameters={"temperature": s.llm_temperature, "tool_choice": tool_choice},
-        input=messages,
-    ) as gen:
-        completion = await ctx.llm.chat.completions.create(
+    message: dict[str, Any] = {}
+    for attempt, effort in enumerate((None, "low")):
+        extra: dict[str, Any] = {"reasoning_effort": effort} if effort else {}
+        with observe(
+            name if attempt == 0 else f"{name} (retry, low reasoning)",
+            as_type="generation",
             model=s.llm_model,
-            messages=messages,
-            tools=TOOL_SCHEMAS,  # what the model may call
-            tool_choice=tool_choice,  # "auto": call a tool OR answer; "none": must answer
-            temperature=s.llm_temperature,
-        )
-        message = _assistant_message_to_dict(completion.choices[0].message)
-        gen.update(output=message, usage_details=usage_details(completion))
-    return message
+            model_parameters={
+                "temperature": s.llm_temperature,
+                "tool_choice": tool_choice,
+                "max_completion_tokens": s.agent_max_output_tokens,
+                **extra,
+            },
+            input=messages,
+        ) as gen:
+            completion = await ctx.llm.chat.completions.create(
+                model=s.llm_model,
+                messages=messages,
+                tools=TOOL_SCHEMAS,  # what the model may call
+                tool_choice=tool_choice,  # "auto": call a tool OR answer; "none": must answer
+                temperature=s.llm_temperature,
+                max_completion_tokens=s.agent_max_output_tokens,
+                **extra,
+            )
+            choice = completion.choices[0]
+            message = _assistant_message_to_dict(choice.message)
+            gen.update(output=message, usage_details=usage_details(completion))
+            if _is_empty(message):
+                gen.update(level="WARNING", status_message="empty reply")
+        if not _is_empty(message):
+            return message
+        if attempt == 0:
+            why = getattr(choice, "finish_reason", None)
+            ctx.on_step(
+                f"The model wrote no answer (stopped: {why or 'unknown'}; its reasoning "
+                "probably used the whole output budget). Retrying with low reasoning effort..."
+            )
+    return message  # still empty: _node_ground turns that into a clear error
 
 
 async def _node_llm(state: AgentState, runtime: Ctx) -> dict:
@@ -198,6 +236,8 @@ async def _node_ground(state: AgentState, runtime: Ctx) -> dict:
     ctx.on_step("No tool call -> final answer.")
     # "[W1, W2]" / "[Title [W1]]" -> "[W1] [W2]" / "Title [W1]": what the UI links and checks
     answer = normalize_citations(state["messages"][-1]["content"] or "")
+    if not answer.strip():  # even the low-effort retry said nothing: never "succeed" blank
+        raise EmptyAnswerError(EMPTY_ANSWER_MESSAGE)
     with observe("grounding check", input={"papers_seen": len(ctx.tools.seen)}) as obs:
         sources, unverified = check_citations(answer, ctx.tools.seen)
         mislabeled = check_labels(answer, ctx.tools.seen)
@@ -285,10 +325,11 @@ async def run_tool_agent(
     known_papers: list[Paper] | None = None,
 ) -> AgentResult:
     """
-    history       earlier chat turns as messages (chat/context.py), placed between the
-                  system prompt and the question: the model reads the conversation
-    known_papers  papers those turns cited: pre-loaded into tools.seen, so citing one
-                  again in a follow-up counts as verified
+    history       the chat memory as messages (chat/context.py), placed between the
+                  system prompt and the question: optionally a system message with a
+                  summary of older turns, then the recent turns as user/assistant pairs
+    known_papers  papers the conversation's answers cited: pre-loaded into tools.seen,
+                  so citing one again in a follow-up counts as verified (0 prompt tokens)
     """
     settings = settings or get_settings()
     # One "agent" trace per question: each LLM turn is a generation, each tool call
@@ -322,8 +363,10 @@ async def _run(
         tools = AgentTools(client, default_limit=settings.agent_default_limit)
         tools.remember(known_papers)
         if history:
+            recent = sum(m["role"] == "user" for m in history)
+            summary = " + a summary of older turns" if history[0]["role"] == "system" else ""
             on_step(
-                f"Conversation context: {len(history) // 2} earlier turn(s), "
+                f"Conversation context: {recent} recent turn(s){summary}, "
                 f"{len(tools.seen)} known paper(s)"
             )
         context = AgentContext(settings=settings, llm=get_client(), tools=tools, on_step=on_step)

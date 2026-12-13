@@ -187,7 +187,9 @@ In the chat:
 - **Modes**: *Pipeline* (a reading list and a summary), *Agent* (it picks its own tools; good for
   "who cites X") and *Deep research* (a sectioned report; 1–2 minutes). You can switch modes between messages.
 - **Follow-ups**, such as "only the ones after 2022" or "who cites the second paper?", use the
-  conversation so far.
+  conversation so far. The memory has a fixed size: a running summary of older turns, the last
+  two answers in compact form, and every paper the conversation cited. Long chats stay within
+  the model's request limit.
 - **Old conversations** reopen instantly: each answer is stored with its full result.
 - **Stop** (or leaving the chat) cancels a running answer. The question stays in the history.
 
@@ -251,13 +253,16 @@ All settings live in `src/research_agent/config.py` and can be overridden in `.e
 | `EXPANSION_MIN_SIMILARITY` | `0.68` | stricter similarity bar for papers found only through citations |
 | `MAX_AGENT_STEPS` | `8` | agent: maximum LLM turns per question |
 | `AGENT_MAX_INPUT_TOKENS` | `5000` | agent: size budget per LLM request; older tool results are shortened above it |
+| `AGENT_MAX_OUTPUT_TOKENS` | `2048` | agent: output cap per step, the model's hidden reasoning included. A step that reasons past it without answering is retried once with low reasoning effort |
 | `DEEP_MAX_SUB_QUESTIONS` | `3` | deep research: maximum sub-questions (each is one pipeline run) |
 | `DEEP_PARALLEL_WRITERS` | `1` | deep research: section writers at once (raise on a paid LLM tier) |
 | `DEEP_WRITER_MAX_INPUT_TOKENS` | `5000` | deep research: size budget per section writer; abstracts are shortened to fit |
 | `CHAT_DB_PATH` | `<cache dir>/chat.sqlite` | users, conversations and messages (keep it outside synced folders) |
 | `SESSION_SECRET` | generated once | signs the login cookie; if unset, a random key is kept in `<cache dir>/session.key` |
-| `CHAT_CONTEXT_TURNS` | `3` | earlier question/answer pairs a follow-up sees |
-| `CHAT_CONTEXT_ANSWER_CHARS` | `1500` | each earlier answer is shortened to this for the context |
+| `CHAT_CONTEXT_TURNS` | `2` | recent question/answer pairs a follow-up sees as compact digests |
+| `CHAT_CONTEXT_ANSWER_CHARS` | `1000` | each recent answer's digest is shortened to this |
+| `CHAT_SUMMARY_ENABLED` | `true` | older turns are folded into a running summary (one small LLM call when a turn leaves the window); `false` = they're forgotten |
+| `CHAT_SUMMARY_WORDS` | `150` | length limit of that summary |
 | `EUROPEPMC_ENABLED` | `true` | Europe PMC search for biomedical questions |
 | `EUROPEPMC_TIMEOUT_SECONDS` | `20` | time limit for that step (then OpenAlex only) |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | none | Langfuse project keys; tracing is on when both are set |
@@ -307,7 +312,8 @@ src/research_agent/
   tracing.py                            Langfuse tracing helpers (no-op without keys)
   agent/                                tool-calling agent (LangGraph loop), tools, history
                                         budget, grounding
-  chat/                                 chat store (SQLite), follow-up context, one chat turn
+  chat/                                 chat store (SQLite), memory (summary + recent turns),
+                                        follow-up context, one chat turn
   api/                                  FastAPI app, chat routes, SSE streaming
   api/static/                           chat web page (HTML, CSS, result renderers, chat logic)
   evals/                                golden matching, LLM judge, metrics, runner
